@@ -25,6 +25,9 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.1"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.10.1"
 }
 
 processResources {
@@ -38,6 +41,11 @@ processResources {
                 "minecraft_version": project.minecraft_version,
                 "loader_version": project.loader_version
     }
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { events "passed", "failed" }
 }
 
 def targetJavaVersion = 25
