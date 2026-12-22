@@ -47,6 +47,12 @@ public final class ModItems {
             register("divine_repulsion", DivineRepulsionItem::new, new Item.Properties().stacksTo(1));
     public static final Item GRAVITY_TOMB =
             register("gravity_tomb", GravityTombItem::new, new Item.Properties().stacksTo(1));
+    public static final Item WIND_BLADE_BOMB =
+            register("wind_blade_bomb", WindBladeBombItem::new, new Item.Properties().stacksTo(16));
+    public static final Item TURTLE_WAVE =
+            register("turtle_wave", TurtleWaveItem::new, new Item.Properties().stacksTo(1));
+    public static final Item SPIRIT_BOMB =
+            register("spirit_bomb", SpiritBombItem::new, new Item.Properties().stacksTo(1));
 
     private ModItems() { }
     private static ResourceKey<Item> keyOf(String name) {
@@ -77,6 +83,9 @@ public final class ModItems {
                     tab.accept(MOON_GOD_DREAM);
                     tab.accept(DIVINE_REPULSION);
                     tab.accept(GRAVITY_TOMB);
+                    tab.accept(WIND_BLADE_BOMB);
+                    tab.accept(TURTLE_WAVE);
+                    tab.accept(SPIRIT_BOMB);
                 });
     }
 }

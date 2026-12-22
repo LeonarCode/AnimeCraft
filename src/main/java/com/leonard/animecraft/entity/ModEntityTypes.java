@@ -51,6 +51,26 @@ public final class ModEntityTypes {
                     .updateInterval(5)
     );
 
+    public static final ResourceKey<EntityType<?>> WIND_BLADE_BOMB_ID = create("wind_blade_bomb");
+
+    public static final EntityType<WindBladeBombEntity> WIND_BLADE_BOMB = register(
+            WIND_BLADE_BOMB_ID,
+            EntityType.Builder.<WindBladeBombEntity>of(WindBladeBombEntity::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f)
+                    .clientTrackingRange(8)
+                    .updateInterval(5)
+    );
+
+    public static final ResourceKey<EntityType<?>> SPIRIT_BOMB_ID = create("spirit_bomb");
+
+    public static final EntityType<SpiritBombEntity> SPIRIT_BOMB = register(
+            SPIRIT_BOMB_ID,
+            EntityType.Builder.<SpiritBombEntity>of(SpiritBombEntity::new, MobCategory.MISC)
+                    .sized(0.8f, 0.8f) // mas malaki kaysa WindBladeBomb — malaking bola
+                    .clientTrackingRange(16)
+                    .updateInterval(5)
+    );
+
     private ModEntityTypes() {
     }
 

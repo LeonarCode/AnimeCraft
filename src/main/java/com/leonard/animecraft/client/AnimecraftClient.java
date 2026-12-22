@@ -19,5 +19,9 @@ public class AnimecraftClient implements ClientModInitializer {
         EntityRenderers.register(ModEntityTypes.SUSANOO, SusanooRenderer::new);
 
         EntityRenderers.register(ModEntityTypes.SUSANOO_ARROW, ThrownItemRenderer::new);
+
+        EntityRenderers.register(ModEntityTypes.WIND_BLADE_BOMB, ThrownItemRenderer::new);
+
+        EntityRenderers.register(ModEntityTypes.SPIRIT_BOMB, ThrownItemRenderer::new);
     }
 }
