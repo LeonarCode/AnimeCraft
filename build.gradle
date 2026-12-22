@@ -19,6 +19,15 @@ repositories {
     // for more information about repositories.
 }
 
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "animecraft-gametest"
+        enableGameTests = true
+        enableClientGameTests = false
+    }
+}
+
 dependencies {
     // To change the versions see the gradle.properties file
     minecraft "com.mojang:minecraft:${project.minecraft_version}"

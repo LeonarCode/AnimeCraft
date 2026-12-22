@@ -4,9 +4,12 @@ import com.leonard.animecraft.ability.AbilityRegistry;
 import com.leonard.animecraft.ability.PowerStyle;
 import com.leonard.animecraft.entity.ModEntityTypes;
 import com.leonard.animecraft.entity.ShadowCloneEntity;
+import com.leonard.animecraft.gear.GearHands;
 import com.leonard.animecraft.item.*;
 import com.leonard.animecraft.entity.SusanooEntity;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,7 +28,8 @@ public class Animecraft implements ModInitializer {
         AbilityRegistry.bootstrap();
         ModItems.initialize();
         ModEntityTypes.initialize();
-        GrappleEffects.initialize();
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+                GearHands.isWearing(player) ? InteractionResult.FAIL : InteractionResult.PASS);
         ShadowflameEffects.initialize();
         KamuiEffects.initialize();
         SusanooEffects.initialize();

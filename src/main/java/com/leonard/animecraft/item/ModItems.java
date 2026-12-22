@@ -4,10 +4,17 @@ import com.leonard.animecraft.Animecraft;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Unit;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.Equippable;
 
 import java.util.function.Function;
 
@@ -15,7 +22,15 @@ public final class ModItems {
     public static final Item TWIN_FANG_KUNAI =
             register("twin_fang_kunai", KunaiItem::new, new Item.Properties());
     public static final Item VERTICAL_GEAR =
-            register("vertical_gear", VerticalGearItem::new, new Item.Properties());
+            register("vertical_gear", Item::new, new Item.Properties().stacksTo(1)
+                    .component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.CHEST)
+                            .setEquipSound(SoundEvents.ARMOR_EQUIP_CHAIN)
+                            .setAsset(ResourceKey.create(EquipmentAssets.ROOT_ID, Animecraft.id("vertical_gear")))
+                            .setDamageOnHurt(false)
+                            .build()));
+    public static final Item ODM_BLADE = register("odm_blade", OdmBladeItem::new,
+            new Item.Properties().sword(ToolMaterial.IRON, 3.0F, -2.0F).component(DataComponents.UNBREAKABLE, Unit.INSTANCE));
+
     public static final Item KUSANAGI_BLADE =
             register("kusanagi_blade", KusanagiBladeItem::new, new Item.Properties().stacksTo(1));
     public static final Item HANAMAI_BLADE =

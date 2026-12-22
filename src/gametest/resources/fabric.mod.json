@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "animecraft-gametest",
+  "version": "1.0.0",
+  "name": "Animecraft GameTests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "com.leonard.animecraft.gametest.GearHandsGameTest"
+    ]
+  },
+  "depends": {
+    "animecraft": "*"
+  }
+}

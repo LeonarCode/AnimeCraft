@@ -17,6 +17,9 @@
       "com.leonard.animecraft.Animecraft"
     ]
   },
+  "mixins": [
+    "animecraft.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric-api": "*",
