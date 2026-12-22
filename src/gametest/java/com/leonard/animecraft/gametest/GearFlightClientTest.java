@@ -4,6 +4,8 @@ import com.leonard.animecraft.gear.GearServer;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import com.leonard.animecraft.item.ModItems;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.world.phys.Vec3;
@@ -29,6 +31,7 @@ public class GearFlightClientTest implements FabricClientGameTest {
             boostPushesForward(context, world);
             slackCableAllowsWalking(context, world);
             spectatorEndsFlight(context, world);
+            sheatheKeyFreesHands(context, world);
         }
     }
 
@@ -157,6 +160,33 @@ public class GearFlightClientTest implements FabricClientGameTest {
         context.waitTicks(5);
         check(cables(context) == 0, "spectator must not keep a cable");
         world.getServer().runCommand("gamemode survival @a");
+        reset(context, world);
+    }
+
+    private static boolean holdsBlade(ClientGameTestContext context) {
+        return context.computeOnClient(client -> client.player.getMainHandItem().is(ModItems.ODM_BLADE));
+    }
+
+    private static void sheatheKeyFreesHands(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:stone 5");
+        context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        context.waitTicks(5);
+        check(holdsBlade(context), "control: blades must be drawn");
+        context.getInput().pressKey(InputConstants.KEY_G);
+        context.waitTicks(5);
+        check(!holdsBlade(context), "G must sheathe the blades");
+        context.takeScreenshot("gear_sheathed");
+
+        // Totoong gamit: makapaglagay ng block habang suot ang gear.
+        context.getInput().lookAt(0, 60);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(5);
+        int left = context.computeOnClient(client -> client.player.getMainHandItem().getCount());
+        check(left == 4, "a block must be placed while sheathed, stones left: " + left);
+
+        context.getInput().pressKey(InputConstants.KEY_G);
+        context.waitTicks(5);
+        check(holdsBlade(context), "G must draw the blades again");
         reset(context, world);
     }
 }

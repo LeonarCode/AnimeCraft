@@ -29,7 +29,7 @@ public abstract class LivingEntityHandsMixin {
         if (!main && slot != EquipmentSlot.OFFHAND) {
             return;
         }
-        if (!((Object) this instanceof Player player) || !GearHands.isWearing(player)) {
+        if (!((Object) this instanceof Player player) || !GearHands.bladesDrawn(player)) {
             return;
         }
         if (animecraft$mainBlade == null) {

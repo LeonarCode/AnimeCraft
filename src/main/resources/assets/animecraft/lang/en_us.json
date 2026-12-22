@@ -3,6 +3,8 @@
   "item.animecraft.vertical_gear": "Vertical Gear",
   "item.animecraft.odm_blade": "Ultrahard Blade",
   "key.animecraft.release_cable": "Vertical Gear: Release Oldest Cable",
+  "key.animecraft.toggle_blades": "Vertical Gear: Draw/Sheathe Blades",
+  "message.animecraft.land_to_sheathe": "Land before sheathing your blades",
   "item.animecraft.kusanagi_blade": "Kusanagi Blade",
   "item.animecraft.hanamai_blade": "Hanamai Blade",
   "item.animecraft.crescent_reaver": "Crescent Reaver",

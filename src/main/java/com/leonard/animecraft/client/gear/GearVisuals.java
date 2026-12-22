@@ -85,7 +85,7 @@ public final class GearVisuals {
         Vec3 velocity = player == client.player ? player.getDeltaMovement()
                 : player.position().subtract(player.xo, player.yo, player.zo);
         double speed = velocity.length();
-        boolean flying = GearHands.isWearing(player) && !player.onGround()
+        boolean flying = GearHands.bladesDrawn(player) && !player.onGround()
                 && (player == client.player ? GearFlight.isFlying() : state.attached() || speed > GAS_SPEED);
         LEANS.computeIfAbsent(player, key -> new Smooth())
                 .toward(flying ? (float) Math.min(1.0, 0.25 + speed / FULL_LEAN_SPEED) : 0.0F, 0.3F);

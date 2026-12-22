@@ -34,9 +34,10 @@ Each style has a starter ability defined in `AbilityRegistry` (energy cost + coo
 ### Items
 
 - **Twin Fang Kunai** (`twin_fang_kunai`) — Shinobi Arts. Right-click to throw; on impact, teleports the thrower to the hit location (Flying Thunder God-style warp), with particles + sound.
-- **Vertical Gear** (`vertical_gear`) — Titan Shifter. Worn in the chest slot. While worn, both hands hold blades and other held items cannot be used; they come back when the gear is taken off.
+- **Vertical Gear** (`vertical_gear`) — Titan Shifter. Worn in the chest slot. While worn, both hands hold blades and other held items cannot be used; they come back when the blades are sheathed (**G**) or the gear is taken off.
   - **Right-click:** fire a cable at a block up to 40 blocks away. A second shot repositions you between two anchors; a third replaces the oldest.
   - **R:** release the oldest cable. **Sneak:** release all and keep your momentum.
+  - **G:** sheathe or draw the blades. While sheathed you can use items normally, but the cables are off. You must land before sheathing.
   - **Space (in the air):** gas boost toward where you look. **WASD** steers slightly.
   - Flying through a mob slashes it for 6–20 damage, depending on speed.
   - Speed lines, camera tilt and the wider view follow the game's *FOV Effects* setting.

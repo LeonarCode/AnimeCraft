@@ -21,7 +21,7 @@ public abstract class ServerGamePacketListenerMixin {
             target = "Lnet/minecraft/server/level/ServerPlayer;resetLastActionTime()V"), cancellable = true)
     private void animecraft$blockSwap(ServerboundPlayerActionPacket packet, CallbackInfo ci) {
         if (packet.getAction() == ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND
-                && GearHands.isWearing(player)) {
+                && GearHands.bladesDrawn(player)) {
             ci.cancel();
         }
     }

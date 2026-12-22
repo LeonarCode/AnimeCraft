@@ -22,7 +22,7 @@ public abstract class MinecraftUseMixin {
     /** Sa ere, laging cable ang right-click kahit may pinto o mob sa harap. */
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void animecraft$fireInAir(CallbackInfo ci) {
-        if (player != null && gameMode != null && GearHands.isWearing(player) && !player.onGround()) {
+        if (player != null && gameMode != null && GearHands.bladesDrawn(player) && !player.onGround()) {
             gameMode.useItem(player, InteractionHand.MAIN_HAND);
             ci.cancel();
         }
@@ -32,6 +32,6 @@ public abstract class MinecraftUseMixin {
     @WrapWithCondition(method = "handleKeybinds", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/Minecraft;startUseItem()V", ordinal = 1))
     private boolean animecraft$noAutoRepeat(Minecraft client) {
-        return player == null || !GearHands.isWearing(player);
+        return player == null || !GearHands.bladesDrawn(player);
     }
 }

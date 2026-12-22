@@ -13,6 +13,8 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -49,6 +51,10 @@ public final class GearServer {
     public static final AttachmentType<GearState> STATE = AttachmentRegistry.create(Animecraft.id("gear_state"),
             builder -> builder.syncWith(GearState.STREAM_CODEC, AttachmentSyncPredicate.all()));
 
+    /** Naroon lang kapag nakatago ang mga espada. Hindi rin sine-save: nakalabas ulit ang espada pag-relog. */
+    public static final AttachmentType<Boolean> SHEATHED = AttachmentRegistry.create(Animecraft.id("gear_sheathed"),
+            builder -> builder.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+
     private static final Map<UUID, Flight> FLIGHTS = new HashMap<>();
 
     private GearServer() {
@@ -58,6 +64,9 @@ public final class GearServer {
         PayloadTypeRegistry.serverboundPlay().register(ReleaseCablePayload.TYPE, ReleaseCablePayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(ReleaseCablePayload.TYPE,
                 (payload, context) -> release(context.player(), payload.all()));
+        PayloadTypeRegistry.serverboundPlay().register(ToggleBladesPayload.TYPE, ToggleBladesPayload.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(ToggleBladesPayload.TYPE,
+                (payload, context) -> toggleBlades(context.player()));
         ServerTickEvents.END_SERVER_TICK.register(server ->
                 server.getPlayerList().getPlayers().forEach(GearServer::tickPlayer));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
@@ -97,7 +106,31 @@ public final class GearServer {
         }
     }
 
+    /** Itago o ilabas ang mga espada. Bawal magtago habang lumilipad: mawawala ang proteksyon sa pagbagsak. */
+    public static boolean toggleBlades(ServerPlayer player) {
+        if (!GearHands.isWearing(player) || !player.isAlive() || player.isSpectator()) {
+            return false;
+        }
+        if (player.hasAttached(SHEATHED)) {
+            player.removeAttached(SHEATHED);
+            play(player, SoundEvents.ARMOR_EQUIP_IRON.value(), 1.0F, 1.6F);
+            return true;
+        }
+        boolean flying = state(player).attached() || FLIGHTS.containsKey(player.getUUID());
+        if (flying && !player.onGround() && !player.isInWater()) {
+            player.sendOverlayMessage(Component.translatable("message.animecraft.land_to_sheathe"));
+            return false;
+        }
+        release(player, true);
+        player.setAttached(SHEATHED, true);
+        play(player, SoundEvents.ARMOR_EQUIP_IRON.value(), 1.0F, 1.1F);
+        return true;
+    }
+
     public static void tickPlayer(ServerPlayer player) {
+        if (player.hasAttached(SHEATHED) && !GearHands.isWearing(player)) {
+            player.removeAttached(SHEATHED); // sa susunod na suot, nakalabas ulit ang mga espada
+        }
         Flight flight = FLIGHTS.get(player.getUUID());
         GearState state = state(player);
         if (flight == null && !state.attached()) {

@@ -31,7 +31,7 @@ public class Animecraft implements ModInitializer {
         ModEntityTypes.initialize();
         GearServer.initialize();
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
-                GearHands.isWearing(player) ? InteractionResult.FAIL : InteractionResult.PASS);
+                GearHands.bladesDrawn(player) ? InteractionResult.FAIL : InteractionResult.PASS);
         ShadowflameEffects.initialize();
         KamuiEffects.initialize();
         SusanooEffects.initialize();

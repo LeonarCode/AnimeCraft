@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ClientDropMixin {
     @Inject(method = "dropItem", at = @At("HEAD"), cancellable = true)
     private void animecraft$keepHiddenItem(LocalPlayer player, boolean all, CallbackInfo ci) {
-        if (GearHands.isWearing(player)) {
+        if (GearHands.bladesDrawn(player)) {
             ci.cancel();
         }
     }

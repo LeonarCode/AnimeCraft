@@ -1,5 +1,6 @@
 package com.leonard.animecraft.gametest;
 
+import com.leonard.animecraft.gear.GearServer;
 import com.leonard.animecraft.item.ModItems;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -184,6 +185,42 @@ public class GearHandsGameTest {
         wear(player);
         helper.assertFalse(player.hasCorrectToolForDrops(obsidian), "hidden pickaxe must not harvest");
         helper.assertTrue(player.getDestroySpeed(obsidian) < withPickaxe, "hidden pickaxe must not speed up mining");
+        leave(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void sheathingFreesHands(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        wear(player);
+        player.setOnGround(true);
+        helper.assertTrue(GearServer.toggleBlades(player), "toggle must work on the ground");
+        assertHands(helper, player, Items.DIAMOND, Items.SHIELD);
+        assertInventoryIntact(helper, player);
+        swapHands(player);
+        assertHands(helper, player, Items.SHIELD, Items.DIAMOND);
+        swapHands(player);
+        GearServer.fire(player);
+        helper.assertFalse(GearServer.state(player).attached(), "sheathed gear must not fire");
+
+        helper.assertTrue(GearServer.toggleBlades(player), "toggle must draw again");
+        assertHands(helper, player, ModItems.ODM_BLADE, ModItems.ODM_BLADE);
+        assertInventoryIntact(helper, player);
+        leave(player);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void rewearingDrawsBladesAgain(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        wear(player);
+        player.setOnGround(true);
+        helper.assertTrue(GearServer.toggleBlades(player), "toggle must work on the ground");
+        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        GearServer.tickPlayer(player);
+        helper.assertFalse(GearServer.toggleBlades(player), "nothing to toggle without the gear");
+        wear(player);
+        assertHands(helper, player, ModItems.ODM_BLADE, ModItems.ODM_BLADE);
         leave(player);
         helper.succeed();
     }

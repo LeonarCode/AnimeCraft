@@ -14,6 +14,6 @@ public abstract class PlayerMiningMixin {
             target = "Lnet/minecraft/world/entity/player/Inventory;getSelectedItem()Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack animecraft$mineWithBlade(ItemStack selected) {
         Player player = (Player) (Object) this;
-        return GearHands.isWearing(player) ? player.getMainHandItem() : selected;
+        return GearHands.bladesDrawn(player) ? player.getMainHandItem() : selected;
     }
 }

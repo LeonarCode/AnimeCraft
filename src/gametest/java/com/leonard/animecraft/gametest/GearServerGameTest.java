@@ -296,4 +296,19 @@ public class GearServerGameTest {
         mount.discard();
         finish(helper, player);
     }
+
+    @GameTest
+    public void cannotSheatheMidFlight(GameTestHelper helper) {
+        ServerPlayer player = flyer(helper);
+        ceiling(helper, 12);
+        GearServer.fire(player);
+        GearServer.tickPlayer(player);
+        helper.assertFalse(GearServer.toggleBlades(player), "must not sheathe while flying");
+        helper.assertValueEqual(cables(player), 1, "cables after a refused toggle");
+
+        player.setOnGround(true);
+        helper.assertTrue(GearServer.toggleBlades(player), "must sheathe after landing");
+        helper.assertValueEqual(cables(player), 0, "cables after sheathing");
+        finish(helper, player);
+    }
 }
