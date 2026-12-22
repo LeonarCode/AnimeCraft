@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.leonard.animecraft.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ClientDropMixin",
+    "MinecraftUseMixin",
+    "PlayerTravelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

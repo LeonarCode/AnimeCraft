@@ -8,6 +8,9 @@
     "fabric-gametest": [
       "com.leonard.animecraft.gametest.GearHandsGameTest",
       "com.leonard.animecraft.gametest.GearServerGameTest"
+    ],
+    "fabric-client-gametest": [
+      "com.leonard.animecraft.gametest.GearFlightClientTest"
     ]
   },
   "depends": {

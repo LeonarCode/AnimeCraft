@@ -24,7 +24,7 @@ fabricApi {
         createSourceSet = true
         modId = "animecraft-gametest"
         enableGameTests = true
-        enableClientGameTests = false
+        enableClientGameTests = true
     }
 }
 

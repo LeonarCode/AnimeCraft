@@ -18,7 +18,11 @@
     ]
   },
   "mixins": [
-    "animecraft.mixins.json"
+    "animecraft.mixins.json",
+    {
+      "config": "animecraft.client.mixins.json",
+      "environment": "client"
+    }
   ],
   "depends": {
     "fabricloader": ">=${loader_version}",

@@ -1,5 +1,6 @@
 package com.leonard.animecraft.client;
 
+import com.leonard.animecraft.client.gear.GearInput;
 import com.leonard.animecraft.entity.ModEntityTypes;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
@@ -10,6 +11,7 @@ public class AnimecraftClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        GearInput.initialize();
         EntityRenderers.register(ModEntityTypes.KUNAI, ThrownItemRenderer::new);
 
         ModelLayerRegistry.registerModelLayer(ModModelLayers.SHADOW_CLONE, ModModelLayers::createShadowCloneLayer);
