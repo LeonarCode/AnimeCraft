@@ -44,17 +44,9 @@ public class SpiritBombEntity extends ThrowableItemProjectile {
     private static final double DAMAGE_RADIUS = 40.0;
     private static final float BONUS_DAMAGE = 1000.0F;
     private static final double KNOCKBACK_STRENGTH = 10.0;
-    // Walang "isRaining" setter sa version na ito — purely visual-level lang ang
-    // weather, kaya may "background weather cycle" na patuloy na humihila pabalik ang
-    // antas kahit matapos nating i-zero ito. Solusyon: pareho sa ginawa nating
-    // "force every tick" habang nagcha-charge, ganito rin gagawin pero sa paglinaw —
-    // ipagpapatuloy ang pag-zero bawat tick sa loob ng WEATHER_CLEAR_TICKS matapos
-    // sumabog, para talagang manatiling malinaw (hindi lang isang sandali).
-    private static final int WEATHER_CLEAR_TICKS = 600; // 30 segundong tiyak na malinaw
 
     private final Deque<BlockPos> pendingBlocks = new ArrayDeque<>();
     private boolean detonating = false;
-    private int weatherClearTicksLeft = 0;
 
     public SpiritBombEntity(EntityType<? extends ThrowableItemProjectile> type, Level level) {
         super(type, level);
@@ -98,7 +90,6 @@ public class SpiritBombEntity extends ThrowableItemProjectile {
     /** Agad na nangyayari pagtama: flavor explosion, damage/knockback, particles, sound. */
     private void beginDetonation(ServerLevel serverLevel, Vec3 center) {
         detonating = true;
-        weatherClearTicksLeft = WEATHER_CLEAR_TICKS;
         setDeltaMovement(Vec3.ZERO);
 
         serverLevel.explode(getOwner(), center.x, center.y, center.z, FLAVOR_EXPLOSION_POWER, Level.ExplosionInteraction.TNT);
@@ -130,20 +121,7 @@ public class SpiritBombEntity extends ThrowableItemProjectile {
         serverLevel.playSound(null, center.x, center.y, center.z,
                 SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.0F, 0.5F);
 
-        clearWeather(serverLevel);
-
         queueSphereBlocks(BlockPos.containing(center));
-    }
-
-    /**
-     * Dito na mismo nangyayari ang pag-clear ng weather — sa sandali ng tunay na
-     * pagsabog, hindi na sa oras ng paghagis (SpiritBombItem). Pure visual-level lang
-     * pala ang weather system sa version na ito (walang setRaining/setThundering na
-     * anuman), kaya ito lang talaga ang tamang paraan.
-     */
-    private void clearWeather(ServerLevel serverLevel) {
-        serverLevel.setRainLevel(0.0F);
-        serverLevel.setThunderLevel(0.0F);
     }
 
     /** Pinupuno lang ang listahan ng coordinates — mabilis ito, wala pang destroyBlock dito. */
@@ -181,15 +159,7 @@ public class SpiritBombEntity extends ThrowableItemProjectile {
             processed++;
         }
 
-        // Patuloy na pinipilit na malinaw ang langit bawat tick (hindi isang beses
-        // lang), para talagang manaig laban sa background weather cycle na humihila
-        // pabalik ng ulan.
-        if (weatherClearTicksLeft > 0) {
-            clearWeather(serverLevel);
-            weatherClearTicksLeft--;
-        }
-
-        if (pendingBlocks.isEmpty() && weatherClearTicksLeft <= 0) {
+        if (pendingBlocks.isEmpty()) {
             this.discard();
         }
     }

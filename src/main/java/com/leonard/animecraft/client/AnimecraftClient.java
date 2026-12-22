@@ -17,6 +17,7 @@ public class AnimecraftClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        SpiritBombDarkness.initialize();
         GearInput.initialize();
         GearVisuals.initialize();
         CableRenderer.initialize();

@@ -6,10 +6,12 @@
     "AvatarRendererMixin",
     "CameraRollMixin",
     "ClientDropMixin",
+    "EnvironmentDarknessMixin",
     "GearFovMixin",
     "HumanoidModelMixin",
     "MinecraftUseMixin",
-    "PlayerTravelMixin"
+    "PlayerTravelMixin",
+    "SkyDarknessMixin"
   ],
   "injectors": {
     "defaultRequire": 1
