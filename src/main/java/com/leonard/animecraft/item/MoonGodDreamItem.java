@@ -20,9 +20,8 @@ import java.util.List;
 
 /**
  * "Moon God Dream" (Tsukuyomi) — kinukuha ang pinakamalapit na kalaban sa tinitingnan mo,
- * pareho kayong "hinihila" papunta sa Nether (ginagamit bilang "ibang mundo" ng panaginip).
- * Tingnan ang MoonGodDreamEffects.java para sa buong mekanismo (buffs/debuffs, immunity,
- * auto-return).
+ * ikinukulong sa bakod sa ilalim ng pulang buwan, sinusunog ng shadow flame, tapos stunned.
+ * Tingnan ang MoonGodDreamEffects.java para sa buong mekanismo.
  */
 public class MoonGodDreamItem extends Item {
     private static final DustParticleOptions MOON_PURPLE = new DustParticleOptions(0x3A1A5C, 2.2F);
@@ -43,12 +42,6 @@ public class MoonGodDreamItem extends Item {
 
         if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.SUCCESS;
-        }
-
-        if (serverPlayer.level().dimension() != Level.OVERWORLD) {
-            // Dapat nasa Overworld tayo bago gamitin ito, dahil doon natin pareho ibabalik
-            // ang caster at target pagkatapos.
-            return InteractionResult.FAIL;
         }
 
         if (!(serverPlayer.level() instanceof ServerLevel serverLevel)) {
@@ -81,7 +74,9 @@ public class MoonGodDreamItem extends Item {
             return InteractionResult.FAIL; // walang tinutukan, wag munang gamitin ang cooldown
         }
 
-        MoonGodDreamEffects.begin(serverPlayer, target);
+        if (!MoonGodDreamEffects.begin(serverPlayer, target)) {
+            return InteractionResult.FAIL; // may aktibo pang panaginip, huwag sayangin ang cooldown
+        }
 
         serverLevel.sendParticles(MOON_PURPLE, target.getX(), target.getY() + target.getBbHeight() * 0.5,
                 target.getZ(), 40, 0.4, 0.5, 0.4, 0.05);

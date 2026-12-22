@@ -1,6 +1,7 @@
 package com.leonard.animecraft.gear;
 
 import com.leonard.animecraft.item.ModItems;
+import com.leonard.animecraft.item.MoonGodDreamEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 
@@ -24,6 +25,7 @@ public final class GearHands {
 
     /** Iisang tuntunin para sa server at client: kailan puwedeng gumana ang cables at lipad. */
     public static boolean canUseCables(Player player) {
-        return bladesDrawn(player) && player.isAlive() && !player.isSpectator() && !player.isPassenger();
+        return bladesDrawn(player) && player.isAlive() && !player.isSpectator() && !player.isPassenger()
+                && !MoonGodDreamEffects.isBound(player);
     }
 }

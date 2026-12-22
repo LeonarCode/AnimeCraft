@@ -1,253 +1,299 @@
 package com.leonard.animecraft.item;
 
+import com.leonard.animecraft.Animecraft;
+import com.leonard.animecraft.gear.GearServer;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
-import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * "Moon God Dream" (Tsukuyomi) — hinihila ng caster ang kalaban papasok sa sarili niyang
- * mundo ng panaginip. Sa totoong Minecraft, ginagamit natin ang Nether bilang ang "ibang
- * mundo": PAREHO silang teleport doon (sa isang nakalaang platform), pagkatapos:
- *  - Caster: buffed (Night Vision, Fire Resistance, Strength) — siya ang may kontrol.
- *  - Target: debuffed (Blindness, Confusion, Slowness) — nalilito/nabibigla.
- *  - Pareho silang IMMUNE sa panlabas na panganib (ibang mobs, Nether hazards) habang
- *    nandoon — PERO hindi immune sa isa't isa, kaya puwede pa ring saktan ng caster ang
- *    target gamit ang bagong Strength niya.
- *  - Pagkatapos ng DURATION_TICKS, PAREHO silang babalik sa eksaktong dating puwesto nila.
+ * "Moon God Dream" (Tsukuyomi) — sa parehong mundo nangyayari ang panaginip:
+ *  1. Panaginip: nakakulong ang target sa bakod at nasusunog sa shadow flame. Hindi siya
+ *     makagalaw, at hindi siya mamamatay. Pulang gabi ang nakikita ng mga nasa paligid
+ *     (client/MoonDreamSky — itsura lang, hindi ginagalaw ang totoong oras).
+ *  2. Stun: wala na ang bakod at apoy, pero hindi pa rin siya makagalaw o makapanakit.
+ *     Puwede na siyang mapatay rito.
  */
 public final class MoonGodDreamEffects {
-    private static final BlockPos PLATFORM_CENTER = new BlockPos(30000, 100, 30000);
-    private static final int DURATION_TICKS = 140; // ~7 segundo
+    private static final int DREAM_TICKS = 140; // ~7 segundo
+    private static final int STUN_TICKS = 60; // 3 segundo
+    private static final int MAX_CAGE_RADIUS = 8;
+    private static final int GROUND_SEARCH_DEPTH = 6;
+    // Walang shape update: hindi masisira ang kalahati ng matataas na halaman habang pinapalitan.
+    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+    private static final DustParticleOptions BLOOD_RED = new DustParticleOptions(0xB00018, 1.4F);
+    private static final DustParticleOptions STUN_YELLOW = new DustParticleOptions(0xFFE066, 0.9F);
+    private static final AttributeModifier NO_KNOCKBACK = new AttributeModifier(
+            Animecraft.id("moon_god_dream"), 1.0, AttributeModifier.Operation.ADD_VALUE);
 
-    private static final Map<UUID, Duel> ACTIVE = new ConcurrentHashMap<>();
+    /** Nasa target habang hawak siya: true = nananaginip, false = stunned. Naka-sync para sa langit at galaw. */
+    public static final AttachmentType<Boolean> BOUND = AttachmentRegistry.create(Animecraft.id("moon_god_dream"),
+            builder -> builder.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
+
+    private static final Map<UUID, Dream> ACTIVE = new ConcurrentHashMap<>();
 
     private MoonGodDreamEffects() {
     }
 
     public static void initialize() {
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            Iterator<Map.Entry<UUID, Duel>> it = ACTIVE.entrySet().iterator();
-            while (it.hasNext()) {
-                Map.Entry<UUID, Duel> entry = it.next();
-                // Isang Duel object lang ang nagta-track sa dalawang UUID (caster + target),
-                // kaya isang beses lang natin dapat i-tick ito bawat server tick — ang caster
-                // UUID na lang ang "may-ari" ng pag-tick, yung target UUID entry ay tumuturo
-                // lang sa parehong Duel object para sa mabilis na lookup sa allowDamage().
-                if (entry.getKey().equals(entry.getValue().casterUUID) && !entry.getValue().tick()) {
-                    ACTIVE.remove(entry.getValue().casterUUID);
-                    ACTIVE.remove(entry.getValue().targetUUID);
-                }
-            }
+        ServerTickEvents.END_SERVER_TICK.register(server -> ACTIVE.values().removeIf(dream -> !dream.tick()));
+        // Bago ang save, para walang bakod na maiiwan sa mundo.
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            ACTIVE.values().forEach(Dream::end);
+            ACTIVE.clear();
         });
-
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(MoonGodDreamEffects::allowDamage);
+        ServerLivingEntityEvents.ALLOW_DEATH.register(MoonGodDreamEffects::allowDeath);
+        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
+                level.isClientSide() || breakCage(level, player.getUUID(), pos, state));
     }
 
-    public static void begin(ServerPlayer caster, LivingEntity target) {
-        if (ACTIVE.containsKey(caster.getUUID()) || ACTIVE.containsKey(target.getUUID())) {
-            return; // may aktibo nang duel na kasali ang alinman sa dalawa
+    /** Hindi makagalaw: nananaginip man o stunned. */
+    public static boolean isBound(LivingEntity entity) {
+        return entity.hasAttached(BOUND);
+    }
+
+    public static boolean isDreaming(LivingEntity entity) {
+        return Boolean.TRUE.equals(entity.getAttached(BOUND));
+    }
+
+    /** False kapag may hawak pang panaginip ang caster o target. */
+    public static boolean begin(ServerPlayer caster, LivingEntity target) {
+        if (ACTIVE.containsKey(target.getUUID()) || isBound(caster)
+                || ACTIVE.values().stream().anyMatch(dream -> dream.caster.equals(caster.getUUID()))
+                || !(target.level() instanceof ServerLevel level)) {
+            return false;
         }
-
-        MinecraftServer server = caster.level().getServer();
-        if (server == null) {
-            return;
+        if (target instanceof ServerPlayer player) {
+            GearServer.release(player, true);
         }
+        target.stopRiding();
 
-        ServerLevel netherLevel = server.getLevel(Level.NETHER);
-        if (netherLevel == null) {
-            return; // walang Nether sa server na ito
+        Dream dream = new Dream(caster.getUUID(), target, level);
+        ACTIVE.put(target.getUUID(), dream);
+        target.setAttached(BOUND, true);
+        AttributeInstance knockback = target.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (knockback != null) {
+            knockback.addOrUpdateTransientModifier(NO_KNOCKBACK);
         }
+        dream.hold();
+        dream.buildCage(); // bago ang apoy, para hindi mapunta sa puwesto ng bakod
+        ShadowflameEffects.apply(target, caster, DREAM_TICKS);
 
-        ensurePlatform(netherLevel);
-
-        Duel duel = new Duel(caster, target);
-        ACTIVE.put(caster.getUUID(), duel);
-        ACTIVE.put(target.getUUID(), duel);
-
-        double cx = PLATFORM_CENTER.getX() + 0.5;
-        double cz = PLATFORM_CENTER.getZ() + 0.5;
-        double top = PLATFORM_CENTER.getY() + 1.0;
-
-        teleportEntity(caster, netherLevel, cx - 1.0, top, cz, caster.getYRot(), caster.getXRot());
-        teleportEntity(target, netherLevel, cx + 1.0, top, cz, target.getYRot(), target.getXRot());
-
-        // Pigilan ang knockback MISMO sa pinagmulan niya (hindi lang i-correct ang
-        // posisyon pagkatapos) — kung hindi, biglang-biglang naitutulak muna sila bago
-        // tayo maka-correct, kaya mukhang "may knockback pa rin" kahit paulit-ulit nating
-        // ibinabalik ang posisyon.
-        setKnockbackResistance(caster, 1.0);
-        setKnockbackResistance(target, 1.0);
-
-        caster.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, DURATION_TICKS, 0, false, false));
-        caster.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, DURATION_TICKS, 0, false, false));
-        caster.addEffect(new MobEffectInstance(MobEffects.STRENGTH, DURATION_TICKS, 1, false, false));
-
-        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, DURATION_TICKS, 0, false, false));
-        target.addEffect(new MobEffectInstance(MobEffects.NAUSEA, DURATION_TICKS, 0, false, false));
-        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, DURATION_TICKS, 1, false, false));
-
-        netherLevel.playSound(null, cx, top, cz, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 1.0F, 1.6F);
+        caster.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, DREAM_TICKS, 0, false, false));
+        caster.addEffect(new MobEffectInstance(MobEffects.STRENGTH, DREAM_TICKS, 1, false, false));
+        level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 1.0F, 1.6F);
+        return true;
     }
 
     private static boolean allowDamage(LivingEntity entity, DamageSource source, float amount) {
-        Duel duel = ACTIVE.get(entity.getUUID());
-        if (duel == null) {
-            return true; // walang kinalaman sa Moon God Dream, normal lang
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return true; // /kill at void
         }
-
-        // Payagan lang kung ang pumasok na damage ay galing sa KAPAREHA niya sa duel (caster
-        // <-> target). Lahat ng iba — Nether hazards, ibang mobs, atbp. — binlock.
-        LivingEntity attacker = (source.getEntity() instanceof LivingEntity le) ? le : null;
-        return attacker != null
-                && (attacker.getUUID().equals(duel.casterUUID) || attacker.getUUID().equals(duel.targetUUID));
+        if (source.getEntity() instanceof LivingEntity attacker && isBound(attacker)) {
+            return false; // walang kakayahang manakit ang hawak ng panaginip
+        }
+        Dream dream = ACTIVE.get(entity.getUUID());
+        // Habang nananaginip, caster lang (kasama ang shadow flame niya) ang makakasakit.
+        return dream == null || !dream.dreaming()
+                || source.getEntity() != null && source.getEntity().getUUID().equals(dream.caster);
     }
 
-    private static void setKnockbackResistance(LivingEntity entity, double value) {
-        AttributeInstance attribute = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
-        if (attribute != null) {
-            attribute.setBaseValue(value);
+    private static boolean allowDeath(LivingEntity entity, DamageSource source, float amount) {
+        Dream dream = ACTIVE.get(entity.getUUID());
+        if (dream == null || !dream.dreaming() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return true;
         }
+        entity.setHealth(1.0F);
+        return false;
     }
 
-    private static void ensurePlatform(ServerLevel netherLevel) {
-        BlockPos center = PLATFORM_CENTER;
-        if (netherLevel.getBlockState(center).is(Blocks.CRYING_OBSIDIAN)) {
-            return; // nagawa na dati, wag nang ulitin
-        }
-
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                BlockPos floor = center.offset(dx, 0, dz);
-                netherLevel.setBlockAndUpdate(floor, Blocks.CRYING_OBSIDIAN.defaultBlockState());
-                for (int dy = 1; dy <= 4; dy++) {
-                    netherLevel.setBlockAndUpdate(floor.above(dy), Blocks.AIR.defaultBlockState());
+    /** Nababasag ng iba ang bakod pero walang nahuhulog na item; hindi ito mababasag ng nakakulong. */
+    private static boolean breakCage(Level level, UUID breaker, BlockPos pos, BlockState state) {
+        for (Dream dream : ACTIVE.values()) {
+            if (dream.level == level && dream.cage.containsKey(pos) && state.is(Blocks.NETHER_BRICK_FENCE)) {
+                if (!dream.target.getUUID().equals(breaker)) {
+                    level.removeBlock(pos, false);
                 }
+                return false;
             }
         }
+        return true;
     }
 
-    // PAALALA: ito ang pinaka-malamang na kailangan ayusin gamit ang ground-truth (Ctrl+click
-    // sa "teleportTo", o Ctrl+O sa loob ng klaseng ito) kapag hindi nag-compile — madalas
-    // nagbabago ang cross-dimension teleport API sa iba't ibang bersyon ng Minecraft, kagaya
-    // ng nangyari kay moveTo noon.
-    private static void teleportEntity(LivingEntity entity, ServerLevel targetLevel,
-                                       double x, double y, double z, float yRot, float xRot) {
-        entity.teleportTo(targetLevel, x, y, z, Set.of(), yRot, xRot, false);
-    }
+    private static final class Dream {
+        private final UUID caster;
+        private final LivingEntity target;
+        private final ServerLevel level;
+        private final Vec3 anchor;
+        private final Map<BlockPos, BlockState> cage = new LinkedHashMap<>(); // puwesto -> dating laman
+        private int ticks;
 
-    private static final class Duel {
-        private final UUID casterUUID;
-        private final UUID targetUUID;
-
-        private final ServerLevel casterReturnLevel;
-        private final double casterX, casterY, casterZ;
-        private final float casterYRot, casterXRot;
-
-        private final ServerLevel targetReturnLevel;
-        private final double targetX, targetY, targetZ;
-        private final float targetYRot, targetXRot;
-
-        private final double casterOriginalKnockbackResistance;
-        private final double targetOriginalKnockbackResistance;
-
-        private int ticksLeft = DURATION_TICKS;
-
-        private Duel(ServerPlayer caster, LivingEntity target) {
-            this.casterUUID = caster.getUUID();
-            this.targetUUID = target.getUUID();
-
-            this.casterReturnLevel = (ServerLevel) caster.level();
-            this.casterX = caster.getX();
-            this.casterY = caster.getY();
-            this.casterZ = caster.getZ();
-            this.casterYRot = caster.getYRot();
-            this.casterXRot = caster.getXRot();
-
-            this.targetReturnLevel = (ServerLevel) target.level();
-            this.targetX = target.getX();
-            this.targetY = target.getY();
-            this.targetZ = target.getZ();
-            this.targetYRot = target.getYRot();
-            this.targetXRot = target.getXRot();
-
-            this.casterOriginalKnockbackResistance = originalKnockbackResistance(caster);
-            this.targetOriginalKnockbackResistance = originalKnockbackResistance(target);
+        private Dream(UUID caster, LivingEntity target, ServerLevel level) {
+            this.caster = caster;
+            this.target = target;
+            this.level = level;
+            this.anchor = onGround(level, target);
         }
 
-        private static double originalKnockbackResistance(LivingEntity entity) {
-            AttributeInstance attribute = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
-            return attribute != null ? attribute.getBaseValue() : 0.0;
+        /** Ibinababa ang lumilipad o tumatalon, para nasa lupa ang kulungan at apoy. */
+        private static Vec3 onGround(ServerLevel level, LivingEntity target) {
+            BlockPos feet = target.blockPosition();
+            for (int depth = 1; !target.onGround() && depth <= GROUND_SEARCH_DEPTH; depth++) {
+                BlockPos below = feet.below(depth);
+                if (level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) {
+                    return new Vec3(target.getX(), below.getY() + 1, target.getZ());
+                }
+            }
+            return target.position();
+        }
+
+        private boolean dreaming() {
+            return ticks < DREAM_TICKS;
         }
 
         private boolean tick() {
-            if (ticksLeft-- > 0) {
-                // I-freeze ang PAREHONG participante sa eksaktong puwesto nila sa platform
-                // bawat tick — hindi sila dapat gumalaw kahit saktan (parang totoong
-                // nakakulong sila sa panaginip), para rin hindi sila mahulog sa anumang
-                // panganib (lava, bangin) na baka nasa paligid ng platform sa Nether.
-                MinecraftServer server = casterReturnLevel.getServer();
-                ServerLevel netherLevel = server.getLevel(Level.NETHER);
-
-                if (netherLevel != null) {
-                    double cx = PLATFORM_CENTER.getX() + 0.5;
-                    double cz = PLATFORM_CENTER.getZ() + 0.5;
-                    double top = PLATFORM_CENTER.getY() + 1.0;
-
-                    // Gamit ang mas simpleng teleportTo(x, y, z) dito (walang rotation
-                    // parameters) — dahil pareho lang naman ang level (hindi cross-
-                    // dimension), posisyon lang ang kailangan nating i-lock bawat tick.
-                    // Kung gagamitin pa rin natin yung cross-dimension na variant (na may
-                    // yRot/xRot), nasisira yung smooth camera look ng player kahit pareho
-                    // lang ang pinapasa nating value, dahil "hard teleport" pa rin ang
-                    // ipinapadala sa client kada tick — kaya "nakaharang"/locked din ang
-                    // pagtingin niya, hindi lang ang galaw.
-                    if (netherLevel.getEntity(casterUUID) instanceof LivingEntity caster) {
-                        caster.teleportTo(cx - 1.0, top, cz);
-                        caster.setDeltaMovement(0, 0, 0);
-                    }
-                    if (netherLevel.getEntity(targetUUID) instanceof LivingEntity target) {
-                        target.teleportTo(cx + 1.0, top, cz);
-                        target.setDeltaMovement(0, 0, 0);
-                    }
-                }
-
-                return true;
+            if (target.isRemoved() || !target.isAlive() || target.level() != level || ticks >= DREAM_TICKS + STUN_TICKS) {
+                end();
+                return false;
             }
-
-            MinecraftServer server = casterReturnLevel.getServer();
-            ServerLevel netherLevel = server.getLevel(Level.NETHER);
-
-            if (netherLevel != null) {
-                if (netherLevel.getEntity(casterUUID) instanceof LivingEntity caster) {
-                    teleportEntity(caster, casterReturnLevel, casterX, casterY, casterZ, casterYRot, casterXRot);
-                    setKnockbackResistance(caster, casterOriginalKnockbackResistance);
+            ticks++;
+            if (ticks == DREAM_TICKS) {
+                wakeUp();
+            }
+            hold();
+            if (dreaming()) {
+                if (ticks % 4 == 0) {
+                    level.sendParticles(BLOOD_RED, anchor.x, anchor.y + target.getBbHeight() + 0.4, anchor.z,
+                            3, 1.2, 0.8, 1.2, 0.0);
                 }
-                if (netherLevel.getEntity(targetUUID) instanceof LivingEntity target) {
-                    teleportEntity(target, targetReturnLevel, targetX, targetY, targetZ, targetYRot, targetXRot);
-                    setKnockbackResistance(target, targetOriginalKnockbackResistance);
+            } else {
+                stunStars();
+            }
+            return true;
+        }
+
+        private void hold() {
+            if (target.position().distanceToSqr(anchor) > 0.01) {
+                target.teleportTo(anchor.x, anchor.y, anchor.z);
+            }
+            target.setDeltaMovement(Vec3.ZERO);
+            target.resetFallDistance();
+            if (target instanceof Creeper creeper) {
+                creeper.setSwellDir(-1);
+            }
+        }
+
+        private void stunStars() {
+            double y = anchor.y + target.getBbHeight() + 0.35;
+            double radius = 0.25 + target.getBbWidth() * 0.4;
+            for (int i = 0; i < 3; i++) {
+                double angle = ticks * 0.35 + i * Math.PI * 2 / 3;
+                level.sendParticles(STUN_YELLOW, anchor.x + Math.cos(angle) * radius, y,
+                        anchor.z + Math.sin(angle) * radius, 1, 0, 0, 0, 0.0);
+            }
+        }
+
+        private void wakeUp() {
+            removeCage();
+            ShadowflameEffects.extinguish(target);
+            target.clearFire();
+            target.setAttached(BOUND, false);
+            level.playSound(null, anchor.x, anchor.y, anchor.z,
+                    SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.2F, 0.6F);
+        }
+
+        private void end() {
+            if (dreaming()) {
+                removeCage();
+                ShadowflameEffects.extinguish(target);
+            }
+            target.removeAttached(BOUND);
+            AttributeInstance knockback = target.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+            if (knockback != null) {
+                knockback.removeModifier(NO_KNOCKBACK.id());
+            }
+        }
+
+        private void buildCage() {
+            BlockPos center = BlockPos.containing(anchor);
+            int radius = Math.clamp((int) Math.ceil(target.getBbWidth() / 2 + 1), 2, MAX_CAGE_RADIUS);
+            int height = Math.max(2, (int) Math.ceil(target.getBbHeight()));
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) == radius) {
+                        boolean corner = Math.abs(dx) == radius && Math.abs(dz) == radius;
+                        buildColumn(center.offset(dx, 0, dz), corner ? height + 1 : height);
+                    }
                 }
             }
+            for (BlockPos pos : cage.keySet()) {
+                level.setBlock(pos, Block.updateFromNeighbourShapes(level.getBlockState(pos), level, pos), QUIET);
+            }
+        }
 
-            return false;
+        /** Sinusundan ang lupa pababa para walang butas sa ilalim kapag palusong. */
+        private void buildColumn(BlockPos feet, int height) {
+            BlockPos bottom = feet;
+            while (feet.getY() - bottom.getY() < 3 && canPlace(bottom.below())) {
+                bottom = bottom.below();
+            }
+            for (int y = bottom.getY(); y < feet.getY() + height; y++) {
+                BlockPos pos = new BlockPos(feet.getX(), y, feet.getZ());
+                boolean occupied = !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos)).isEmpty();
+                if (canPlace(pos) && !occupied) {
+                    cage.put(pos, level.getBlockState(pos));
+                    level.setBlock(pos, Blocks.NETHER_BRICK_FENCE.defaultBlockState(), QUIET);
+                }
+            }
+        }
+
+        private boolean canPlace(BlockPos pos) {
+            BlockState state = level.getBlockState(pos);
+            return state.canBeReplaced() && state.getFluidState().isEmpty() && !state.is(Blocks.SOUL_FIRE);
+        }
+
+        private void removeCage() {
+            cage.forEach((pos, original) -> {
+                BlockState now = level.getBlockState(pos);
+                if (now.is(Blocks.NETHER_BRICK_FENCE) || now.isAir()) {
+                    level.setBlock(pos, original, QUIET);
+                }
+            });
+            cage.clear();
         }
     }
 }

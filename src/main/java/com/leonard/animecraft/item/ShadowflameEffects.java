@@ -1,5 +1,6 @@
 package com.leonard.animecraft.item;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -73,7 +74,20 @@ public final class ShadowflameEffects {
         burn.igniteGround(level);
     }
 
+    /** Agad na papatayin ang burn ng target pati ang apoy sa lupa, nang walang linger. */
+    public static void extinguish(LivingEntity target) {
+        Burn burn = ACTIVE.remove(target.getUUID());
+        if (burn != null) {
+            burn.extinguishGround();
+        }
+    }
+
     public static void initialize() {
+        // Bago ang save: kung hindi, maiiwan sa mundo ang Soul Sand at Soul Fire.
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            ACTIVE.values().forEach(Burn::extinguishGround);
+            ACTIVE.clear();
+        });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             Iterator<Map.Entry<UUID, Burn>> it = ACTIVE.entrySet().iterator();
             while (it.hasNext()) {

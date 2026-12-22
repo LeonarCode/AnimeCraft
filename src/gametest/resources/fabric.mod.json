@@ -7,9 +7,11 @@
   "entrypoints": {
     "fabric-gametest": [
       "com.leonard.animecraft.gametest.GearHandsGameTest",
+      "com.leonard.animecraft.gametest.MoonGodDreamGameTest",
       "com.leonard.animecraft.gametest.GearServerGameTest"
     ],
     "fabric-client-gametest": [
+      "com.leonard.animecraft.gametest.MoonGodDreamClientTest",
       "com.leonard.animecraft.gametest.SpiritBombClientTest",
       "com.leonard.animecraft.gametest.GearFlightClientTest"
     ]

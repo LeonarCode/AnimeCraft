@@ -16,6 +16,9 @@ public class GearFlightClientTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        if (ClientTestFilter.skips("gear")) {
+            return;
+        }
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getServer().runCommand("gamemode survival @a");
             world.getServer().runCommand("time set day");
