@@ -29,9 +29,8 @@ public final class GearPhysics {
     /** Bilis para sa susunod na tick. Dinadagdagan lang ang dating bilis para manatili ang momentum. */
     public static Vec3 step(Vec3 velocity, Vec3 pos, List<Vec3> anchors, Vec3 look, boolean boost) {
         List<Vec3> taut = anchors.stream()
-                .map(anchor -> anchor.subtract(pos))
-                .filter(rope -> rope.length() > SLACK_DISTANCE)
-                .map(Vec3::normalize)
+                .filter(anchor -> isTaut(pos, anchor))
+                .map(anchor -> anchor.subtract(pos).normalize())
                 .toList();
 
         Vec3 next = velocity.add(0, -GRAVITY, 0);
@@ -52,6 +51,11 @@ public final class GearPhysics {
         next = next.scale(DRAG);
         double speed = next.length();
         return speed > MAX_SPEED ? next.scale(MAX_SPEED / speed) : next;
+    }
+
+    /** Humihila lang ang cable kapag may layo pa sa kinapitan. */
+    public static boolean isTaut(Vec3 pos, Vec3 anchor) {
+        return pos.distanceTo(anchor) > SLACK_DISTANCE;
     }
 
     public static float damageFor(double speed) {

@@ -54,6 +54,7 @@ processResources {
 
 test {
     useJUnitPlatform()
+    workingDir = temporaryDir // dito mapupunta ang logs ng tests, hindi sa project root
     testLogging { events "passed", "failed" }
 }
 

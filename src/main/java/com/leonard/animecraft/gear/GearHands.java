@@ -16,4 +16,9 @@ public final class GearHands {
     public static boolean isWearing(Player player) {
         return player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.VERTICAL_GEAR);
     }
+
+    /** Iisang tuntunin para sa server at client: kailan puwedeng gumana ang cables at lipad. */
+    public static boolean canUseCables(Player player) {
+        return isWearing(player) && player.isAlive() && !player.isSpectator() && !player.isPassenger();
+    }
 }

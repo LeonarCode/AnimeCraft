@@ -229,4 +229,71 @@ public class GearServerGameTest {
         helper.assertValueEqual(player.fallDistance, 50.0, "fall distance after protection ends");
         finish(helper, player);
     }
+
+    private static int floatingTicks(ServerPlayer player) {
+        try {
+            var field = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredField("aboveGroundTickCount");
+            field.setAccessible(true);
+            return field.getInt(player.connection);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void setFloatingTicks(ServerPlayer player, int ticks) {
+        ((com.leonard.animecraft.mixin.FloatingCountAccessor) player.connection).animecraft$setAboveGroundTickCount(ticks);
+    }
+
+    @GameTest
+    public void boostingAfterReleaseIsNotKicked(GameTestHelper helper) {
+        ServerPlayer player = flyer(helper);
+        ceiling(helper, 12);
+        GearServer.fire(player);
+        GearServer.tickPlayer(player);
+        GearServer.release(player, true);
+        for (int i = 0; i < 60; i++) {
+            GearServer.tickPlayer(player);
+        }
+        setFloatingTicks(player, 70);
+        GearServer.tickPlayer(player);
+        helper.assertValueEqual(floatingTicks(player), 0, "floating ticks while still in gear flight");
+
+        player.setOnGround(true);
+        GearServer.tickPlayer(player);
+        player.setOnGround(false);
+        setFloatingTicks(player, 70);
+        GearServer.tickPlayer(player);
+        helper.assertValueEqual(floatingTicks(player), 70, "protection must end after landing");
+        finish(helper, player);
+    }
+
+    @GameTest
+    public void ownHorseIsSafe(GameTestHelper helper) {
+        ServerPlayer player = flyer(helper);
+        ceiling(helper, 12);
+        GearServer.fire(player);
+        var horse = helper.spawnWithNoFreeWill(EntityTypes.HORSE, new BlockPos(3, 2, 3));
+        horse.setOwner(player);
+        float full = horse.getHealth();
+        pass(helper, player, true);
+        helper.assertValueEqual(horse.getHealth(), full, "horse health");
+        horse.discard();
+        finish(helper, player);
+    }
+
+    @GameTest
+    public void ridingEndsGearFlight(GameTestHelper helper) {
+        ServerPlayer player = flyer(helper);
+        ceiling(helper, 12);
+        GearServer.fire(player);
+        GearServer.tickPlayer(player);
+        var mount = helper.spawnWithNoFreeWill(EntityTypes.HORSE, new BlockPos(3, 2, 3));
+        helper.assertTrue(player.startRiding(mount, true, true), "control: player must be riding");
+        GearServer.tickPlayer(player);
+        helper.assertValueEqual(cables(player), 0, "cables while riding");
+        helper.assertFalse(GearServer.fire(player), "must not fire while riding");
+        player.stopRiding();
+        mount.discard();
+        finish(helper, player);
+    }
 }

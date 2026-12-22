@@ -20,7 +20,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -71,7 +71,7 @@ public final class GearServer {
 
     /** Magpaputok papunta sa tinitingnan. False kapag walang tinamaang block. */
     public static boolean fire(ServerPlayer player) {
-        if (!GearHands.isWearing(player) || !player.isAlive() || player.isSpectator()) {
+        if (!GearHands.canUseCables(player)) {
             return false;
         }
         Vec3 eye = player.getEyePosition();
@@ -107,7 +107,7 @@ public final class GearServer {
             flight = new Flight(player);
             FLIGHTS.put(player.getUUID(), flight);
         }
-        if (!GearHands.isWearing(player) || !player.isAlive() || flight.level != player.level()) {
+        if (!GearHands.canUseCables(player) || flight.level != player.level()) {
             player.removeAttached(STATE);
             FLIGHTS.remove(player.getUUID());
             return;
@@ -117,11 +117,13 @@ public final class GearServer {
         if (state.attached()) {
             flight.safeTicks = SAFE_LANDING_TICKS;
             player.resetFallDistance();
-            ((FloatingCountAccessor) player.connection).animecraft$setAboveGroundTickCount(0);
         } else if (flight.safeTicks > 0) {
             flight.safeTicks--;
             player.resetFallDistance();
         }
+
+        // Kasama ang gas boost pagkatapos bumitaw: lehitimong lipad pa rin hanggang paglapag.
+        ((FloatingCountAccessor) player.connection).animecraft$setAboveGroundTickCount(0);
 
         if (!player.onGround()) {
             slashAlongPath(player, flight);
@@ -129,7 +131,7 @@ public final class GearServer {
             flight.inside.clear();
         }
         flight.lastPos = player.position();
-        if (player.onGround() && !state.attached()) {
+        if (!state.attached() && (player.onGround() || player.getAbilities().flying)) {
             FLIGHTS.remove(player.getUUID());
         }
     }
@@ -192,7 +194,8 @@ public final class GearServer {
         return switch (entity) {
             case ShadowCloneEntity clone -> player.getUUID().equals(clone.getOwnerUUID());
             case SusanooEntity susanoo -> player.getUUID().equals(susanoo.getOwnerUUID());
-            case TamableAnimal pet -> pet.isOwnedBy(player);
+            case OwnableEntity pet -> pet.getOwnerReference() != null
+                    && player.getUUID().equals(pet.getOwnerReference().getUUID());
             default -> false;
         };
     }

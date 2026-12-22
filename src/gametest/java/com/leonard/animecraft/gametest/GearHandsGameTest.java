@@ -173,4 +173,18 @@ public class GearHandsGameTest {
         leave(player);
         helper.succeed();
     }
+
+    @GameTest
+    public void hiddenToolCannotMine(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.getInventory().setItem(player.getInventory().getSelectedSlot(), new ItemStack(Items.DIAMOND_PICKAXE));
+        var obsidian = Blocks.OBSIDIAN.defaultBlockState();
+        float withPickaxe = player.getDestroySpeed(obsidian);
+        helper.assertTrue(player.hasCorrectToolForDrops(obsidian), "control: the pickaxe harvests obsidian");
+        wear(player);
+        helper.assertFalse(player.hasCorrectToolForDrops(obsidian), "hidden pickaxe must not harvest");
+        helper.assertTrue(player.getDestroySpeed(obsidian) < withPickaxe, "hidden pickaxe must not speed up mining");
+        leave(player);
+        helper.succeed();
+    }
 }

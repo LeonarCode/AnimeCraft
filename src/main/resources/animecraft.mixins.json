@@ -6,6 +6,7 @@
     "BlockStateUseMixin",
     "FloatingCountAccessor",
     "LivingEntityHandsMixin",
+    "PlayerMiningMixin",
     "ServerGamePacketListenerMixin",
     "ServerPlayerDropMixin"
   ],

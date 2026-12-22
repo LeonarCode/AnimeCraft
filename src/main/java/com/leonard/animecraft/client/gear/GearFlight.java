@@ -38,8 +38,7 @@ public final class GearFlight {
     public static boolean travel(LocalPlayer player) {
         boosting = false;
         GearState state = GearServer.state(player);
-        if (!GearHands.isWearing(player) || player.isSpectator() || player.isPassenger()
-                || player.isInWater() || player.isInLava() || player.isFallFlying()) {
+        if (!GearHands.canUseCables(player) || player.isInWater() || player.isInLava() || player.isFallFlying()) {
             flying = false;
             return false;
         }
@@ -59,8 +58,12 @@ public final class GearFlight {
             return false;
         }
 
-        boosting = player.input.keyPresses.jump() && !player.onGround();
         Vec3 waist = player.position().add(0, player.getBbHeight() * 0.5, 0);
+        if (player.onGround() && state.anchors().stream().noneMatch(anchor -> GearPhysics.isTaut(waist, anchor))) {
+            return false; // nakatayo at maluwag ang cable: normal na lakad
+        }
+
+        boosting = player.input.keyPresses.jump() && !player.onGround();
         Vec3 velocity = GearPhysics.step(player.getDeltaMovement().add(steering(player)), waist,
                 state.anchors(), player.getLookAngle(), boosting);
         player.setDeltaMovement(velocity);

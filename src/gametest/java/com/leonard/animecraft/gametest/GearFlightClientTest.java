@@ -27,6 +27,8 @@ public class GearFlightClientTest implements FabricClientGameTest {
             holdingFiresOnce(context, world);
             repositionCancelAndRelease(context, world);
             boostPushesForward(context, world);
+            slackCableAllowsWalking(context, world);
+            spectatorEndsFlight(context, world);
         }
     }
 
@@ -129,6 +131,32 @@ public class GearFlightClientTest implements FabricClientGameTest {
         double after = context.computeOnClient(client -> client.player.getDeltaMovement().x);
         context.getInput().releaseKey(options -> options.keyJump);
         check(after < before - 0.3, "boost must push toward the look direction: " + before + " -> " + after);
+        reset(context, world);
+    }
+
+    /** Nakatayo sa tabi ng kinapitan: dapat huminto agad pagbitaw ng W, hindi dumudulas. */
+    private static void slackCableAllowsWalking(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("tp @a 0 -60 32.5 0 20");
+        context.waitTicks(10);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(20);
+        check(cables(context) == 1, "control: cable must be attached");
+        context.getInput().lookAt(90, 0);
+        context.getInput().holdKeyFor(options -> options.keyUp, 8);
+        context.waitTicks(8);
+        double speed = context.computeOnClient(client -> client.player.getDeltaMovement().horizontalDistance());
+        check(speed < 0.02, "player must stop when walking stops, still moving at " + speed);
+        reset(context, world);
+    }
+
+    private static void spectatorEndsFlight(ClientGameTestContext context, TestSingleplayerContext world) {
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(5);
+        check(cables(context) == 1, "control: cable must be attached");
+        world.getServer().runCommand("gamemode spectator @a");
+        context.waitTicks(5);
+        check(cables(context) == 0, "spectator must not keep a cable");
+        world.getServer().runCommand("gamemode survival @a");
         reset(context, world);
     }
 }
