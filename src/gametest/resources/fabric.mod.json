@@ -6,7 +6,8 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": [
-      "com.leonard.animecraft.gametest.GearHandsGameTest"
+      "com.leonard.animecraft.gametest.GearHandsGameTest",
+      "com.leonard.animecraft.gametest.GearServerGameTest"
     ]
   },
   "depends": {
