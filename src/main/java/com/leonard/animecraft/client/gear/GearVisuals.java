@@ -107,16 +107,19 @@ public final class GearVisuals {
         RandomSource random = player.getRandom();
         Vec3 back = Vec3.directionFromRotation(0, player.yBodyRot).scale(-0.45);
         Vec3 from = player.position().add(back.x, player.getBbHeight() * 0.5, back.z);
-        // Sa third person, dumadaan ang camera sa mismong bakas ng usok at natatakpan ang tanaw.
+        // Sa third person, dumadaan ang camera sa mismong bakas ng usok at natatakpan ang tanaw,
+        // kaya sa magkabilang gilid lumalabas ang gas, mas maliit at mas maikli ang buhay.
         Minecraft client = Minecraft.getInstance();
         boolean inCameraPath = player == client.player && client.options.getCameraType() == CameraType.THIRD_PERSON_BACK;
+        Vec3 side = Vec3.directionFromRotation(0, player.yBodyRot + 90);
         for (int i = 0; i < count; i++) {
+            Vec3 exit = inCameraPath ? from.add(side.scale(i % 2 == 0 ? 0.9 : -0.9)) : from;
             Vec3 push = direction.scale(-force).offsetRandom(random, 0.12F);
             Particle puff = client.particleEngine.createParticle(i % 3 == 0 ? ParticleTypes.POOF : ParticleTypes.CLOUD,
-                    from.x + random.nextGaussian() * 0.08, from.y + random.nextGaussian() * 0.08,
-                    from.z + random.nextGaussian() * 0.08, push.x, push.y, push.z);
+                    exit.x + random.nextGaussian() * 0.08, exit.y + random.nextGaussian() * 0.08,
+                    exit.z + random.nextGaussian() * 0.08, push.x, push.y, push.z);
             if (puff != null) {
-                puff.scale(0.6F);
+                puff.scale(inCameraPath ? 0.3F : 0.6F);
                 if (inCameraPath) {
                     puff.setLifetime(2);
                 }
