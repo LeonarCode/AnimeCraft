@@ -10,6 +10,7 @@
       "com.leonard.animecraft.gametest.GearServerGameTest"
     ],
     "fabric-client-gametest": [
+      "com.leonard.animecraft.gametest.SpiritBombClientTest",
       "com.leonard.animecraft.gametest.GearFlightClientTest"
     ]
   },

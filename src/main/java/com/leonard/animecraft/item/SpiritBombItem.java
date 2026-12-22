@@ -17,21 +17,12 @@ import net.minecraft.world.level.Level;
  * "Spirit Bomb" (konsepto: Genkidama) — may casting time (5 segundo, vanilla
  * charge-up item mechanic: getUseDuration + onUseTick + finishUsingItem/releaseUsing,
  * parehong ginagamit ng bow). Habang nagcha-charge: lumalaking berdeng particle orb sa
- * ulo ng caster, at pinipilit nating magdilim ang langit (totoong weather state na,
- * hindi lang yung "display value" — tingnan ang paliwanag sa ibaba).
+ * ulo ng caster, at dumidilim ang paligid (client/SpiritBombDarkness — itsura lang,
+ * hindi ginagalaw ang totoong panahon ng mundo).
  *
  * Pagkatapos ng buong charge, HINDI na sumasabog agad sa kinatatayuan ng caster —
  * inihahagis muna ito bilang SpiritBombEntity papunta sa tinitingnan niya, at DOON pa
- * lang sa entity nangyayari ang buong "100x TNT" na detonation PATI yung pag-clear ng
- * weather (tingnan ang SpiritBombEntity.java) — kasi dapat pagkatapos mismo ng
- * pagsabog ito mangyari, hindi sa sandali ng paghagis.
- *
- * MAHALAGANG AYOS: si `setRainLevel`/`setThunderLevel` ay VISUAL/display value lang.
- * May hiwalay na "totoong" estado ang panahon sa Minecraft mismo (isRaining,
- * isThundering, rainTime, thunderTime, clearWeatherTime) na nasa
- * `ServerLevel#getLevelData()` at TUMATAKBO PA RIN SA LIKOD kahit anong isset natin sa
- * display value. Kaya ngayon, ginagalaw na rin natin ang totoong estado (hindi lang
- * display) — para hindi na "nagbabanggaan" ang atin at ang background weather cycle.
+ * lang sa entity nangyayari ang buong "100x TNT" na detonation.
  */
 public class SpiritBombItem extends Item {
     private static final DustParticleOptions SPIRIT_GREEN = new DustParticleOptions(0x7CFC00, 3.0F);
@@ -76,31 +67,12 @@ public class SpiritBombItem extends Item {
 
         int elapsed = CHARGE_TICKS - remainingUseTicks;
 
-        // Pure visual-level lang pala ang weather system dito (nakumpirma: walang
-        // setRaining/setThundering na anuman sa version na ito) — kaya ito lang talaga
-        // ang tamang paraan: pinipilit ang rain/thunder level bawat tick habang nagcha-charge.
-        serverLevel.setRainLevel(1.0F);
-        serverLevel.setThunderLevel(1.0F);
-
         spawnChargeParticles(serverLevel, livingEntity, elapsed);
-    }
-
-    @Override
-    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity livingEntity, int timeLeft) {
-        // Naputol ang charge bago matapos — walang itatapon, ibabalik lang ang panahon
-        // AGAD dahil walang sasabog.
-        if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
-            clearWeather(serverLevel);
-        }
-        return true;
     }
 
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity livingEntity) {
         if (!level.isClientSide() && level instanceof ServerLevel serverLevel && livingEntity instanceof Player player) {
-            // Hindi na natin tinatawag ang clearWeather() dito — ihahagis pa lang ang
-            // bola, hindi pa ito sumasabog. Ang SpiritBombEntity na mismo ang magcle-clear
-            // ng weather sa sandaling sumabog ito (tingnan ang beginDetonation() doon).
             throwSpiritBomb(serverLevel, player, stack);
             player.getCooldowns().addCooldown(stack, COOLDOWN_TICKS);
         }
@@ -129,15 +101,5 @@ public class SpiritBombItem extends Item {
             serverLevel.sendParticles(SPIRIT_GREEN, px, orbY, pz, 1, 0, 0, 0, 0.0);
         }
         serverLevel.sendParticles(ParticleTypes.END_ROD, caster.getX(), orbY, caster.getZ(), 1, 0.05, 0.05, 0.05, 0.0);
-    }
-
-    /**
-     * Ginagamit din ito ng SpiritBombEntity (doon talaga dapat nangyayari after ng
-     * tunay na pagsabog) — pero dito rin kailangan para sa releaseUsing (naputol na
-     * charge, walang sasabog).
-     */
-    private void clearWeather(ServerLevel serverLevel) {
-        serverLevel.setRainLevel(0.0F);
-        serverLevel.setThunderLevel(0.0F);
     }
 }
