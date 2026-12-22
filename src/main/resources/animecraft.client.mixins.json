@@ -3,7 +3,11 @@
   "package": "com.leonard.animecraft.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "AvatarRendererMixin",
+    "CameraRollMixin",
     "ClientDropMixin",
+    "GearFovMixin",
+    "HumanoidModelMixin",
     "MinecraftUseMixin",
     "PlayerTravelMixin"
   ],

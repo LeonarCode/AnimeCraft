@@ -1,6 +1,12 @@
 package com.leonard.animecraft.client;
 
+import com.leonard.animecraft.client.gear.CableRenderer;
 import com.leonard.animecraft.client.gear.GearInput;
+import com.leonard.animecraft.client.gear.GearLayer;
+import com.leonard.animecraft.client.gear.GearVisuals;
+import com.leonard.animecraft.client.gear.SpeedLines;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import com.leonard.animecraft.entity.ModEntityTypes;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
@@ -12,6 +18,15 @@ public class AnimecraftClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         GearInput.initialize();
+        GearVisuals.initialize();
+        CableRenderer.initialize();
+        SpeedLines.initialize();
+        ModelLayerRegistry.registerModelLayer(ModModelLayers.VERTICAL_GEAR, GearLayer::createLayer);
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+            if (renderer instanceof AvatarRenderer<?> avatarRenderer) {
+                helper.register(new GearLayer(avatarRenderer, context.getModelSet()));
+            }
+        });
         EntityRenderers.register(ModEntityTypes.KUNAI, ThrownItemRenderer::new);
 
         ModelLayerRegistry.registerModelLayer(ModModelLayers.SHADOW_CLONE, ModModelLayers::createShadowCloneLayer);

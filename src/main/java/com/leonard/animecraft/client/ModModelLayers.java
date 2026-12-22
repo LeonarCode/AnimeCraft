@@ -14,6 +14,9 @@ public final class ModModelLayers {
     public static final ModelLayerLocation SUSANOO =
             new ModelLayerLocation(Animecraft.id("susanoo"), "main");
 
+    public static final ModelLayerLocation VERTICAL_GEAR =
+            new ModelLayerLocation(Animecraft.id("vertical_gear"), "main");
+
     private ModModelLayers() {
     }
 

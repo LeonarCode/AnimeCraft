@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
@@ -179,6 +180,7 @@ public final class GearServer {
 
     private static void slash(ServerPlayer player, ServerLevel level, LivingEntity entity, float damage) {
         entity.hurtServer(level, level.damageSources().playerAttack(player), damage);
+        player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), true);
         Vec3 middle = entity.getBoundingBox().getCenter();
         level.sendParticles(ParticleTypes.SWEEP_ATTACK, middle.x, middle.y, middle.z, 3, 0.4, 0.3, 0.4, 0.0);
         level.sendParticles(ParticleTypes.CRIT, middle.x, middle.y, middle.z, 14, 0.3, 0.4, 0.3, 0.5);

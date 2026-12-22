@@ -67,6 +67,7 @@ public class GearFlightClientTest implements FabricClientGameTest {
         check(cables(context) == 1, "right-click must attach a cable");
         context.takeScreenshot("gear_first_person");
         context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         context.waitTicks(8);
         context.takeScreenshot("gear_one_cable");
         Vec3 pos = pos(context);
@@ -91,6 +92,13 @@ public class GearFlightClientTest implements FabricClientGameTest {
         context.waitTicks(4);
         check(cables(context) == 2, "second shot must add a cable, got " + cables(context));
         context.takeScreenshot("gear_two_cables");
+        context.getInput().pressKey(options -> options.keyAttack);
+        context.waitTicks(2);
+        context.takeScreenshot("gear_slash_spin");
+        context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+        context.waitTicks(3);
+        context.takeScreenshot("gear_first_person_fast");
+        context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         Vec3 newest = context.computeOnClient(client -> GearServer.state(client.player).cables().get(1).anchor());
 
         press(context, RELEASE_KEY);
