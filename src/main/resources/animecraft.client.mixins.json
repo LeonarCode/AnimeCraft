@@ -9,11 +9,15 @@
     "EnvironmentDarknessMixin",
     "GearFovMixin",
     "HumanoidModelMixin",
+    "JutsuHandMixin",
+    "KiHandMixin",
     "MinecraftUseMixin",
     "PlayerTravelMixin",
     "RedMoonMixin",
     "SkyDarknessMixin",
-    "SusanooAttackMixin"
+    "SusanooAttackMixin",
+    "SwordAttackMixin",
+    "ThrownSwordHandMixin"
   ],
   "injectors": {
     "defaultRequire": 1

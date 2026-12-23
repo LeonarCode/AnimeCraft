@@ -1,6 +1,8 @@
 package com.leonard.animecraft.item;
 
 import com.leonard.animecraft.entity.KunaiEntity;
+import com.leonard.animecraft.sword.AnimeSwordItem;
+import com.leonard.animecraft.sword.SwordStyle;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
 import net.minecraft.server.level.ServerLevel;
@@ -11,14 +13,14 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.level.Level;
 
-public class KunaiItem extends Item implements ProjectileItem {
+/** Left-click: dilaw na hiwa (SwordServer). Right-click: hagis; lilipat ang player sa tinamaan (KunaiEntity). */
+public class KunaiItem extends AnimeSwordItem implements ProjectileItem {
     public KunaiItem(Properties properties) {
-        super(properties);
+        super(SwordStyle.FLASH, properties);
     }
 
     @Override

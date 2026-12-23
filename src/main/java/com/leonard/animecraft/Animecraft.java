@@ -8,6 +8,8 @@ import com.leonard.animecraft.gear.GearHands;
 import com.leonard.animecraft.gear.GearServer;
 import com.leonard.animecraft.item.*;
 import com.leonard.animecraft.entity.SusanooEntity;
+import com.leonard.animecraft.jutsu.JutsuServer;
+import com.leonard.animecraft.sword.SwordServer;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.world.InteractionResult;
@@ -35,6 +37,8 @@ public class Animecraft implements ModInitializer {
         ShadowflameEffects.initialize();
         KamuiEffects.initialize();
         SusanooEffects.initialize();
+        SwordServer.initialize();
+        JutsuServer.initialize();
         MoonGodDreamEffects.initialize();
 
         FabricDefaultAttributeRegistry.register(ModEntityTypes.SHADOW_CLONE, ShadowCloneEntity.createAttributes());

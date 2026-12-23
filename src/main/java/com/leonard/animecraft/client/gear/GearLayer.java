@@ -4,6 +4,7 @@ import com.leonard.animecraft.Animecraft;
 import com.leonard.animecraft.client.ModModelLayers;
 import com.leonard.animecraft.item.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.PartPose;
@@ -11,23 +12,22 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Unit;
 
 /** 3D na bahagi ng gear: kahon ng talim at tangke ng gas sa magkabilang balakang, makina sa likod. */
-public final class GearLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
+public final class GearLayer<S extends HumanoidRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
     private static final Identifier TEXTURE = Animecraft.id("textures/entity/vertical_gear.png");
 
     private final Model.Simple model;
 
-    public GearLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, EntityModelSet models) {
+    public GearLayer(RenderLayerParent<S, M> parent, EntityModelSet models) {
         super(parent);
         this.model = new Model.Simple(models.bakeLayer(ModModelLayers.VERTICAL_GEAR), RenderTypes::entityCutout);
     }
@@ -53,7 +53,7 @@ public final class GearLayer extends RenderLayer<AvatarRenderState, PlayerModel>
     }
 
     @Override
-    public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, AvatarRenderState state,
+    public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, S state,
                        float yRot, float xRot) {
         if (state.isInvisible || !state.chestEquipment.is(ModItems.VERTICAL_GEAR)) {
             return;

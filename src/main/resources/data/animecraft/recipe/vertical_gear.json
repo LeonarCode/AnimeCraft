@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:piston",
+    "L": "minecraft:lead",
+    "T": "animecraft:titan_core"
+  },
+  "pattern": [
+    "IPI",
+    "LTL",
+    "I I"
+  ],
+  "result": {
+    "id": "animecraft:vertical_gear"
+  }
+}

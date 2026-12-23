@@ -11,12 +11,16 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/** Walang cooldown: bawat right click ay isang clone na tumatagal ng 30 segundo. */
 public final class ShadowCloneItem extends Item {
-    private static final int COOLDOWN_TICKS = 300; // 15 segundo
+    private static final int MAX_CLONES = 20; // proteksyon sa lag; ang pinakaluma ang pinapalitan
 
     public ShadowCloneItem(Properties properties) {
         super(properties);
@@ -24,35 +28,43 @@ public final class ShadowCloneItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-
-        if (player.getCooldowns().isOnCooldown(stack)) {
-            return InteractionResult.FAIL;
-        }
-
-        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+        if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer owner)) {
             return InteractionResult.SUCCESS;
         }
-
-        if (!(serverPlayer.level() instanceof ServerLevel serverLevel)) {
-            return InteractionResult.FAIL;
+        List<ShadowCloneEntity> clones = new ArrayList<>(serverLevel.getEntities(ModEntityTypes.SHADOW_CLONE,
+                clone -> clone.isAlive() && owner.getUUID().equals(clone.getOwnerUUID())));
+        clones.sort(Comparator.comparingInt(ShadowCloneEntity::getId));
+        for (int i = 0; i <= clones.size() - MAX_CLONES; i++) {
+            clones.get(i).vanish(serverLevel);
         }
 
-        Vec3 spawnPos = player.position().subtract(player.getLookAngle().normalize().scale(1.5));
-
         ShadowCloneEntity clone = new ShadowCloneEntity(ModEntityTypes.SHADOW_CLONE, serverLevel);
-        clone.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
-        clone.setYRot(player.getYRot());
-        clone.setXRot(0.0F);
-        clone.setOwner(serverPlayer);
+        clone.setOwner(owner);
+        place(serverLevel, clone, owner);
         serverLevel.addFreshEntity(clone);
 
-        serverLevel.sendParticles(ParticleTypes.POOF, spawnPos.x, spawnPos.y + 1.0, spawnPos.z,
-                20, 0.3, 0.5, 0.3, 0.02);
-        serverLevel.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z,
-                SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.PLAYERS, 1.0F, 1.3F);
-
-        serverPlayer.getCooldowns().addCooldown(stack, COOLDOWN_TICKS);
+        serverLevel.sendParticles(ParticleTypes.POOF, clone.getX(), clone.getY() + 1, clone.getZ(), 25, 0.3, 0.5, 0.3, 0.03);
+        serverLevel.sendParticles(ParticleTypes.CLOUD, clone.getX(), clone.getY() + 1, clone.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
+        serverLevel.playSound(null, clone.getX(), clone.getY(), clone.getZ(),
+                SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.PLAYERS, 0.6F, 1.6F);
         return InteractionResult.SUCCESS;
+    }
+
+    /** Sa bakanteng puwesto sa paligid ng may-ari; sa mismong kinatatayuan niya kung masikip. */
+    private static void place(ServerLevel level, ShadowCloneEntity clone, Player owner) {
+        float yaw = owner.getYRot();
+        clone.setYRot(yaw);
+        clone.setYHeadRot(yaw);
+        clone.setYBodyRot(yaw);
+        for (int i = 0; i < 12; i++) {
+            double angle = owner.getRandom().nextDouble() * Math.PI * 2;
+            double distance = 1.3 + owner.getRandom().nextDouble() * 1.2;
+            Vec3 spot = owner.position().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
+            clone.setPos(spot);
+            if (level.noCollision(clone) && clone.hasLineOfSight(owner)) {
+                return;
+            }
+        }
+        clone.setPos(owner.position());
     }
 }

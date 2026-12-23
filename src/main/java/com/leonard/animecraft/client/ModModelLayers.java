@@ -17,6 +17,27 @@ public final class ModModelLayers {
     public static final ModelLayerLocation VERTICAL_GEAR =
             new ModelLayerLocation(Animecraft.id("vertical_gear"), "main");
 
+    public static final ModelLayerLocation SHINOBI =
+            new ModelLayerLocation(Animecraft.id("shinobi"), "main");
+
+    public static final ModelLayerLocation NIGHT_DEMON =
+            new ModelLayerLocation(Animecraft.id("night_demon"), "main");
+
+    public static final ModelLayerLocation MASK_WRAITH =
+            new ModelLayerLocation(Animecraft.id("mask_wraith"), "main");
+
+    public static final ModelLayerLocation STONEHIDE_TITAN =
+            new ModelLayerLocation(Animecraft.id("stonehide_titan"), "main");
+
+    public static final ModelLayerLocation SKY_CORPS =
+            new ModelLayerLocation(Animecraft.id("sky_corps"), "main");
+
+    public static final ModelLayerLocation GUILD_MAGE =
+            new ModelLayerLocation(Animecraft.id("guild_mage"), "main");
+
+    public static final ModelLayerLocation PALE_EMPRESS =
+            new ModelLayerLocation(Animecraft.id("pale_empress"), "main");
+
     private ModModelLayers() {
     }
 

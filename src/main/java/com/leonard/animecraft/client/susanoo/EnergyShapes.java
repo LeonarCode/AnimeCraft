@@ -5,6 +5,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
+import static com.leonard.animecraft.client.Quads.argb;
+import static com.leonard.animecraft.client.Quads.beam;
+import static com.leonard.animecraft.client.Quads.quad;
+
 /** Mga hugis na gawa sa liwanag (RenderTypes.lightning). Sa bow at palaso, +Z ang harap at +Y ang taas. */
 final class EnergyShapes {
     private static final int HALO = 0x8A3DFF;
@@ -98,40 +102,9 @@ final class EnergyShapes {
     }
 
     private static void glow(PoseStack.Pose pose, VertexConsumer buffer, Vec3 a, Vec3 b, float ra, float rb, float alpha) {
-        beam(pose, buffer, a, b, ra * 2.4F, rb * 2.4F, argb(HALO, alpha * 0.35F));
-        beam(pose, buffer, a, b, ra, rb, argb(CORE, alpha * 0.9F));
-    }
-
-    private static void beam(PoseStack.Pose pose, VertexConsumer buffer, Vec3 a, Vec3 b, float ra, float rb, int color) {
-        Vec3 direction = b.subtract(a).normalize();
-        Vec3 side = direction.cross(Math.abs(direction.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
-        Vec3 up = side.cross(direction);
-        for (int i = 0; i < 4; i++) {
-            Vec3 c = corner(side, up, i);
-            Vec3 d = corner(side, up, i + 1);
-            quad(pose, buffer, a.add(c.scale(ra)), a.add(d.scale(ra)), b.add(d.scale(rb)), b.add(c.scale(rb)),
-                    color, color, color, color);
-        }
-    }
-
-    private static Vec3 corner(Vec3 side, Vec3 up, int index) {
-        double angle = Math.PI / 4 + index * Math.PI / 2;
-        return side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
-    }
-
-    private static void quad(PoseStack.Pose pose, VertexConsumer buffer, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
-                             int ca, int cb, int cc, int cd) {
-        vertex(pose, buffer, a, ca);
-        vertex(pose, buffer, b, cb);
-        vertex(pose, buffer, c, cc);
-        vertex(pose, buffer, d, cd);
-    }
-
-    private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Vec3 pos, int color) {
-        buffer.addVertex(pose, (float) pos.x, (float) pos.y, (float) pos.z).setColor(color);
-    }
-
-    private static int argb(int rgb, float alpha) {
-        return Mth.clamp((int) (alpha * 255), 0, 255) << 24 | rgb;
+        int halo = argb(HALO, alpha * 0.35F);
+        int core = argb(CORE, alpha * 0.9F);
+        beam(pose, buffer, a, b, ra * 2.4F, rb * 2.4F, halo, halo);
+        beam(pose, buffer, a, b, ra, rb, core, core);
     }
 }

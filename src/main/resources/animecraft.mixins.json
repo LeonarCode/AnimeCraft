@@ -5,6 +5,7 @@
   "mixins": [
     "BlockStateUseMixin",
     "BoundEntityMixin",
+    "DamageCooldownAccessor",
     "FloatingCountAccessor",
     "LivingEntityHandsMixin",
     "PlayerMiningMixin",

@@ -27,9 +27,14 @@ public class OdmBladeItem extends Item {
         return InteractionResult.CONSUME;
     }
 
-    /** Totoong slots lang ang tumatawag nito, kaya anumang espadang napunta roon (hal. /give) ay binubura. */
+    /**
+     * Totoong slots lang ang tumatawag nito, kaya anumang espadang napunta sa player (hal. /give) ay
+     * binubura. Ang Sky Corps ay totoong may hawak nito, kaya hindi ginagalaw ang sa mob.
+     */
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, EquipmentSlot slot) {
-        stack.setCount(0);
+        if (owner instanceof Player) {
+            stack.setCount(0);
+        }
     }
 }

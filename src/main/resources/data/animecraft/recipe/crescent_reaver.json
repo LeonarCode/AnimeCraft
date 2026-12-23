@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": "minecraft:obsidian",
+    "H": "animecraft:mask_shard",
+    "N": "minecraft:netherite_ingot",
+    "S": "minecraft:diamond_sword"
+  },
+  "pattern": [
+    "EHE",
+    "HNH",
+    " S "
+  ],
+  "result": {
+    "id": "animecraft:crescent_reaver"
+  }
+}

@@ -1,6 +1,7 @@
 package com.leonard.animecraft.client.mixin;
 
 import com.leonard.animecraft.client.gear.GearVisuals;
+import com.leonard.animecraft.client.sword.SwordPose;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
@@ -23,6 +24,11 @@ public abstract class HumanoidModelMixin {
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
     private void animecraft$flightPose(HumanoidRenderState state, CallbackInfo ci) {
+        SwordPose sword = state.getDataOrDefault(SwordPose.KEY, SwordPose.NONE);
+        if (sword.amount() > 0.0F) {
+            animecraft$pose(rightArm, sword.amount(), sword.rightX(), sword.rightZ());
+            animecraft$pose(leftArm, sword.amount(), sword.leftX(), sword.leftZ());
+        }
         float lean = state.getDataOrDefault(GearVisuals.LEAN, 0.0F);
         if (lean <= 0.01F) {
             return;

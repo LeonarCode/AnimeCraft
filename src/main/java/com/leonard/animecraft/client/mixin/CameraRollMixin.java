@@ -1,6 +1,7 @@
 package com.leonard.animecraft.client.mixin;
 
 import com.leonard.animecraft.client.gear.GearVisuals;
+import com.leonard.animecraft.client.ki.KiVfx;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import org.joml.Quaternionf;
@@ -20,6 +21,12 @@ public abstract class CameraRollMixin {
         float roll = GearVisuals.rollDegrees(partialTick);
         if (roll != 0.0F && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
             rotation.rotateZ((float) Math.toRadians(-roll));
+        }
+        float shake = (float) Math.toRadians(KiVfx.shake(partialTick));
+        if (shake > 0.0001F) {
+            double time = System.nanoTime() / 1.0E9;
+            rotation.rotateX(shake * (float) Math.sin(time * 71)).rotateY(shake * (float) Math.sin(time * 59 + 1))
+                    .rotateZ(shake * (float) Math.sin(time * 47 + 2));
         }
     }
 }

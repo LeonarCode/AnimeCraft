@@ -22,12 +22,12 @@ import java.util.List;
  * "Divine Repulsion" — unang Rinnegan-based na ability ("Almighty Push" sa konsepto).
  * Omnidirectional na pagsabog MULA sa mismong puwesto ng caster — hindi tulad ng ibang
  * item na tumutok sa unahan, ito ay sumasabog PALIBOT sa caster, kaya siya mismo ay
- * hindi apektado (parehong pag-exclude sa caster na ginagawa natin sa RasenganItem).
+ * hindi apektado (parehong pag-exclude sa caster na ginagawa ng Rasengan sa JutsuServer).
  *
  * Katamtaman lang ang EXPLOSION_POWER (para sa AOE reach/block destruction, hindi
  * sobrang laki na terrain damage) — ang "10x TNT" na pakiramdam ay galing sa HIWALAY
  * na BONUS_DAMAGE at KNOCKBACK_STRENGTH na dinadagdag natin mismo (parehong pattern na
- * ginamit sa RasenganItem at SusanooArrowEntity: hiwalay ang radius/blocks sa
+ * ginamit sa JutsuServer at SusanooArrowEntity: hiwalay ang radius/blocks sa
  * damage/knockback magnitude).
  */
 public class DivineRepulsionItem extends Item {

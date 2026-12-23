@@ -93,7 +93,8 @@ public final class SpiritBombDarkness {
             }
         }
         for (Entity entity : client.level.entitiesForRendering()) {
-            if (entity instanceof SpiritBombEntity) {
+            // Ang liwanag ng pagsabog mismo ang magbabalik ng araw.
+            if (entity instanceof SpiritBombEntity bomb && bomb.phase() != SpiritBombEntity.Phase.BURST) {
                 target = Math.max(target, nearness(viewer, entity));
             }
         }

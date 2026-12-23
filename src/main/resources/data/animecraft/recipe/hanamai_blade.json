@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": "minecraft:prismarine_crystals",
+    "H": "animecraft:demon_horn",
+    "N": "minecraft:netherite_ingot",
+    "S": "minecraft:diamond_sword"
+  },
+  "pattern": [
+    "EHE",
+    "HNH",
+    " S "
+  ],
+  "result": {
+    "id": "animecraft:hanamai_blade"
+  }
+}

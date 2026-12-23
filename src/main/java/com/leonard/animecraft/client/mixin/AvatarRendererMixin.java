@@ -1,11 +1,17 @@
 package com.leonard.animecraft.client.mixin;
 
 import com.leonard.animecraft.client.gear.GearVisuals;
+import com.leonard.animecraft.client.jutsu.JutsuVfx;
+import com.leonard.animecraft.client.ki.KiVfx;
+import com.leonard.animecraft.client.sword.SwordPose;
+import com.leonard.animecraft.client.sword.SwordVfx;
+import com.leonard.animecraft.item.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -23,11 +29,45 @@ public abstract class AvatarRendererMixin {
             at = @At("TAIL"))
     private void animecraft$extractLean(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
         state.setData(GearVisuals.LEAN, avatar instanceof Player player ? GearVisuals.lean(player, partialTick) : 0.0F);
+        state.setData(SwordPose.KEY, avatar instanceof Player player ? animecraft$pose(player, partialTick) : SwordPose.NONE);
+        JutsuVfx.Hand right = avatar instanceof Player player ? JutsuVfx.hand(player, HumanoidArm.RIGHT, partialTick) : null;
+        JutsuVfx.Hand left = avatar instanceof Player player ? JutsuVfx.hand(player, HumanoidArm.LEFT, partialTick) : null;
+        state.setData(JutsuVfx.RIGHT, right);
+        state.setData(JutsuVfx.LEFT, left);
+        if (right != null || KiVfx.isKi(state.rightHandItemStack)) { // chakra ang iguguhit ng JutsuHandLayer, hindi ang item
+            state.rightHandItemState.clear();
+        }
+        if (left != null || KiVfx.isKi(state.leftHandItemStack)) {
+            state.leftHandItemState.clear();
+        }
+        if (avatar instanceof Player player && SwordVfx.isThrown(player)) { // nasa ere ang espada, wala sa kamay
+            if (state.rightHandItemStack.is(ModItems.HAGOROMO_BLADE)) {
+                state.rightHandItemState.clear();
+            }
+            if (state.leftHandItemStack.is(ModItems.HAGOROMO_BLADE)) {
+                state.leftHandItemState.clear();
+            }
+        }
+    }
+
+    @Unique
+    private static SwordPose animecraft$pose(Player player, float partialTick) {
+        SwordPose sword = SwordVfx.pose(player, partialTick);
+        if (sword != SwordPose.NONE) {
+            return sword;
+        }
+        SwordPose jutsu = JutsuVfx.pose(player, partialTick);
+        return jutsu == SwordPose.NONE ? KiVfx.pose(player, partialTick) : jutsu;
     }
 
     @Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
             at = @At("TAIL"))
     private void animecraft$lean(AvatarRenderState state, PoseStack poseStack, float bodyRot, float scale, CallbackInfo ci) {
+        SwordPose sword = state.getDataOrDefault(SwordPose.KEY, SwordPose.NONE);
+        if (sword.lean() != 0.0F || sword.spin() != 0.0F) {
+            poseStack.rotate(Axis.YP.rotationDegrees(sword.spin()));
+            poseStack.rotate(Axis.XP.rotationDegrees(-sword.lean()));
+        }
         float lean = state.getDataOrDefault(GearVisuals.LEAN, 0.0F);
         if (lean <= 0.01F) {
             return;

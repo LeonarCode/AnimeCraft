@@ -1,7 +1,10 @@
 package com.leonard.animecraft.entity;
 
+import com.leonard.animecraft.item.ArrivalCast;
 import com.leonard.animecraft.item.ModItems;
-import net.minecraft.core.particles.ParticleTypes;
+import com.leonard.animecraft.mixin.DamageCooldownAccessor;
+import com.leonard.animecraft.sword.SwordServer;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -22,6 +25,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class KunaiEntity extends ThrowableItemProjectile {
+    private static final DustParticleOptions SPARK = new DustParticleOptions(0xFFD21E, 1.1F);
     private static final float DAMAGE = 6.0F; // 3 hearts bawat tama; 2 beses = double
 
     // Kabilang kamay (hindi yung ginamit para ihagis) — dito titingnan kung may "pang-arrival
@@ -53,7 +57,7 @@ public class KunaiEntity extends ThrowableItemProjectile {
     protected void onHitBlock(BlockHitResult hitResult) {
         super.onHitBlock(hitResult);
         // Bato ang tinamaan: walang damage, teleport lang.
-        warpOwnerTo(hitResult.getLocation());
+        warpOwnerTo(hitResult.getLocation(), false);
     }
 
     @Override
@@ -71,10 +75,12 @@ public class KunaiEntity extends ThrowableItemProjectile {
             DamageSource throwDamage = serverLevel.damageSources().thrown(this, owner);
             target.hurtServer(serverLevel, throwDamage, DAMAGE);
 
-            warpOwnerTo(hitResult.getLocation());
+            warpOwnerTo(hitResult.getLocation(), true);
 
             // 2) Bonus "arrival strike" — kung buhay pa ang target pagdating mo.
             if (target.isAlive()) {
+                // Kung hindi ito ibabalik sa 0, haharangin ng invulnerability ng unang tama ang pangalawa.
+                ((DamageCooldownAccessor) target).animecraft$setDamageCooldown(0);
                 if (owner instanceof ServerPlayer player) {
                     ItemStack offHandStack = player.getItemInHand(arrivalHand);
 
@@ -83,7 +89,11 @@ public class KunaiEntity extends ThrowableItemProjectile {
                         // ang gagamitin bilang arrival attack, kasama lahat ng sarili niyang
                         // particles/damage/cooldown. Mag-ra-raycast ito mula sa bagong puwesto
                         // mo dahil nakateleport ka na.
-                        offHandStack.getItem().use(serverLevel, player, arrivalHand);
+                        if (offHandStack.getItem() instanceof ArrivalCast technique) {
+                            technique.castOnArrival(player, arrivalHand);
+                        } else {
+                            offHandStack.getItem().use(serverLevel, player, arrivalHand);
+                        }
                     } else {
                         // Walang hawak sa kabilang kamay — normal na bonus damage na lang.
                         DamageSource arrivalDamage = serverLevel.damageSources().playerAttack(player);
@@ -95,7 +105,7 @@ public class KunaiEntity extends ThrowableItemProjectile {
                 }
             }
         } else {
-            warpOwnerTo(hitResult.getLocation());
+            warpOwnerTo(hitResult.getLocation(), false);
         }
     }
 
@@ -107,15 +117,18 @@ public class KunaiEntity extends ThrowableItemProjectile {
         }
     }
 
-    private void warpOwnerTo(Vec3 pos) {
+    private void warpOwnerTo(Vec3 pos, boolean strike) {
         if (level() instanceof ServerLevel serverLevel) {
             Entity owner = getOwner();
             if (owner != null) {
+                Vec3 from = owner.position();
                 owner.teleportTo(pos.x, pos.y, pos.z);
-                serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL,
-                        pos.x, pos.y, pos.z, 25, 0.3, 0.3, 0.3, 0.05);
+                if (owner instanceof ServerPlayer player) {
+                    SwordServer.flash(player, from, pos, strike);
+                }
+                serverLevel.sendParticles(SPARK, pos.x, pos.y + 0.2, pos.z, 25, 0.7, 0.1, 0.7, 0.05); // mababa: huwag takpan ang mata
                 serverLevel.playSound(null, pos.x, pos.y, pos.z,
-                        SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+                        SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8F, 1.9F);
             }
         }
     }
