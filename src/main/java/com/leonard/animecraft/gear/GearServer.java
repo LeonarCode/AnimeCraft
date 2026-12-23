@@ -223,7 +223,8 @@ public final class GearServer {
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 1.3F);
     }
 
-    private static boolean isOwn(Player player, LivingEntity entity) {
+    /** Sariling clone, Susanoo o alaga: hindi dapat matamaan ng sariling atake. */
+    public static boolean isOwn(Player player, LivingEntity entity) {
         return switch (entity) {
             case ShadowCloneEntity clone -> player.getUUID().equals(clone.getOwnerUUID());
             case SusanooEntity susanoo -> player.getUUID().equals(susanoo.getOwnerUUID());

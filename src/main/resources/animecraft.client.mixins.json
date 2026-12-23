@@ -12,7 +12,8 @@
     "MinecraftUseMixin",
     "PlayerTravelMixin",
     "RedMoonMixin",
-    "SkyDarknessMixin"
+    "SkyDarknessMixin",
+    "SusanooAttackMixin"
   ],
   "injectors": {
     "defaultRequire": 1

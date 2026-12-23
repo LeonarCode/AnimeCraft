@@ -48,7 +48,7 @@ public final class ModEntityTypes {
             EntityType.Builder.<SusanooArrowEntity>of(SusanooArrowEntity::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f)
                     .clientTrackingRange(8)
-                    .updateInterval(5)
+                    .updateInterval(1)
     );
 
     public static final ResourceKey<EntityType<?>> WIND_BLADE_BOMB_ID = create("wind_blade_bomb");

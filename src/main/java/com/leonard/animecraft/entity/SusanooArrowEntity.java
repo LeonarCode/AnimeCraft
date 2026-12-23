@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -40,22 +41,27 @@ public class SusanooArrowEntity extends ThrowableItemProjectile {
 
     @Override
     protected Item getDefaultItem() {
-        // Dedikadong "arrow head" item lang ito (may sariling 3D shaft model, hindi flat
-        // icon) — hiwalay sa Susanoo Ward na hawak ng player, para tunay na mukhang
-        // pinana ang lumilipad, hindi parang tinapong tool.
         return ModItems.SUSANOO_ARROW_HEAD;
+    }
+
+    /** Halos diretso ang lipad, para tumama sa tinitingnan kahit malayo. */
+    @Override
+    protected double getDefaultGravity() {
+        return 0.01;
+    }
+
+    @Override
+    protected boolean canHitEntity(Entity entity) {
+        return super.canHitEntity(entity)
+                && !(entity instanceof SusanooEntity susanoo && susanoo.getOwnerPlayer() == getOwner());
     }
 
     @Override
     public void tick() {
         super.tick();
-        // Particle trail para talagang "giant/makapangyarihan" ang pakiramdam habang
-        // lumilipad — default size lang kasi ang render ng thrown-item sprite, kaya dito
-        // natin pinapalakas ang bisual sa halip na baguhin pa ang renderer (mapanganib
-        // yan, baka ibang API pattern na naman ang gamit nito sa bersyon mo).
         if (!level().isClientSide() && level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.PORTAL,
-                    getX(), getY(), getZ(), 2, 0.15, 0.15, 0.15, 0.02);
+                    getX(), getY(), getZ(), 6, 0.2, 0.2, 0.2, 0.02);
             serverLevel.sendParticles(ParticleTypes.CRIT,
                     getX(), getY(), getZ(), 1, 0.1, 0.1, 0.1, 0.0);
         }

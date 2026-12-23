@@ -1,9 +1,11 @@
 package com.leonard.animecraft.client.gear;
 
+import com.leonard.animecraft.entity.SusanooEntity;
 import com.leonard.animecraft.gear.GearHands;
 import com.leonard.animecraft.gear.GearServer;
 import com.leonard.animecraft.gear.ReleaseCablePayload;
 import com.leonard.animecraft.gear.ToggleBladesPayload;
+import com.leonard.animecraft.item.SusanooDismissPayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -12,7 +14,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
-/** R: bitawan ang naunang cable. Sneak: bitawan lahat. G: itago o ilabas ang mga espada. Ang right-click ay nasa MinecraftUseMixin. */
+/** R: bitawan ang naunang cable. Sneak: bitawan lahat. G: tapusin ang Susanoo; kung wala, itago o ilabas ang mga espada. Ang right-click ay nasa MinecraftUseMixin. */
 public final class GearInput {
     private static final KeyMapping RELEASE = KeyMappingHelper.registerKeyMapping(
             new KeyMapping("key.animecraft.release_cable", InputConstants.KEY_R, KeyMapping.Category.GAMEPLAY));
@@ -44,7 +46,9 @@ public final class GearInput {
         while (TOGGLE_BLADES.consumeClick()) {
             toggled = true;
         }
-        if (toggled && GearHands.isWearing(player)) {
+        if (toggled && SusanooEntity.of(player) != null) {
+            ClientPlayNetworking.send(SusanooDismissPayload.INSTANCE);
+        } else if (toggled && GearHands.isWearing(player)) {
             ClientPlayNetworking.send(ToggleBladesPayload.INSTANCE);
         }
         boolean sneaking = player.input.keyPresses.shift();

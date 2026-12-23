@@ -24,9 +24,4 @@ public final class ModModelLayers {
         MeshDefinition mesh = HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F);
         return LayerDefinition.create(mesh, 64, 64);
     }
-
-    public static LayerDefinition createSusanooLayer() {
-        MeshDefinition mesh = HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F);
-        return LayerDefinition.create(mesh, 64, 64);
-    }
 }

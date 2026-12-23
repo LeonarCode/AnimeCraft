@@ -89,6 +89,11 @@ public final class MoonGodDreamEffects {
         return Boolean.TRUE.equals(entity.getAttached(BOUND));
     }
 
+    /** Pansamantalang bakod ng panaginip: hindi dapat mahulog bilang item. */
+    public static boolean isCage(Level level, BlockPos pos) {
+        return ACTIVE.values().stream().anyMatch(dream -> dream.level == level && dream.cage.containsKey(pos));
+    }
+
     /** False kapag may hawak pang panaginip ang caster o target. */
     public static boolean begin(ServerPlayer caster, LivingEntity target) {
         if (ACTIVE.containsKey(target.getUUID()) || isBound(caster)
