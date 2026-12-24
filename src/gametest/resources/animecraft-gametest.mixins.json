@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.leonard.animecraft.gametest.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "TestSpeedMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

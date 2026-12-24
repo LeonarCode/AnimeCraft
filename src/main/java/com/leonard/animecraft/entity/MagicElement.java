@@ -7,7 +7,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.block.Blocks;
 
-/** Mga elementong salamangka ng Guild Mage. strike = lumilitaw mismo sa target sa halip na lumipad. */
+/** Mga elementong salamangka ng Guild Mage at ng mga amulet. strike = lumilitaw mismo sa target sa halip na lumipad. */
 public enum MagicElement {
     FIRE(0xFF6A1E, false, 5),
     ICE(0x9BE4FF, false, 5),
@@ -26,7 +26,7 @@ public enum MagicElement {
         this.damage = damage;
     }
 
-    ParticleOptions particle() {
+    public ParticleOptions particle() {
         return switch (this) {
             case FIRE -> ParticleTypes.FLAME;
             case ICE -> ParticleTypes.SNOWFLAKE;

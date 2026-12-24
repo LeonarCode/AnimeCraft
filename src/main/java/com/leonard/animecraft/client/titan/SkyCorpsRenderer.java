@@ -5,7 +5,7 @@ import com.leonard.animecraft.client.ModModelLayers;
 import com.leonard.animecraft.client.Quads;
 import com.leonard.animecraft.client.gear.GearLayer;
 import com.leonard.animecraft.entity.SkyCorpsEntity;
-import com.leonard.animecraft.entity.StonehideTitanEntity;
+import com.leonard.animecraft.titan.Titans;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 public class SkyCorpsRenderer extends HumanoidMobRenderer<SkyCorpsEntity, SkyCorpsRenderState, SkyCorpsModel> {
@@ -33,8 +34,8 @@ public class SkyCorpsRenderer extends HumanoidMobRenderer<SkyCorpsEntity, SkyCor
     public void extractRenderState(SkyCorpsEntity soldier, SkyCorpsRenderState state, float partialTick) {
         super.extractRenderState(soldier, state, partialTick);
         state.flight = soldier.flight(partialTick);
-        StonehideTitanEntity titan = soldier.cableTarget();
-        state.cableEnd = titan == null ? null : titan.corePosition(partialTick).subtract(soldier.getPosition(partialTick));
+        LivingEntity titan = soldier.cableTarget();
+        state.cableEnd = titan == null ? null : Titans.weakPoint(titan, partialTick).subtract(soldier.getPosition(partialTick));
     }
 
     /** Kita pa rin ang cable kahit nasa labas ng tanaw ang sundalo. */

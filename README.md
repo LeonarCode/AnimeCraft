@@ -40,6 +40,18 @@ Each style has a starter ability defined in `AbilityRegistry` (energy cost + coo
   - **Right-click:** fire a cable at a block up to 40 blocks away. A second shot repositions you between two anchors; a third replaces the oldest.
   - **R:** release the oldest cable. **Sneak:** release all and keep your momentum.
   - **G:** sheathe or draw the blades. While sheathed you can use items normally, but the cables are off. You must land before sheathing.
+- **Elemental Amulets** (`fire_amulet`, `ice_amulet`, `wind_amulet`, `water_amulet`, `earth_amulet`, `lightning_amulet`) — Guild Magic. The Guild Mage's spells, cast from your own magic circle. Works in either hand.
+  - **Right-click:** quick spell where you aim. Fire, Ice, Wind and Water fly (5 damage); Earth and Lightning strike the mob or ground you point at, up to 28 blocks away (7 damage).
+  - **Hold 1 s, then release:** great spell, 2.5x the damage and 2.2x the size. 3 s cooldown. All amulets share one cooldown.
+  - **While held:** Fire Resistance (Fire), Resistance (Ice), Jump Boost II (Wind), Water Breathing (Water), Haste (Earth), Speed (Lightning).
+  - Your pets, dragons and clones are never hurt.
+- **Shifter Ring** (`shifter_ring`) — Titan Shifter. Right-click to bite your hand and become a 9-block titan until you press **G** or its 200 HP run out. You need 9 blocks of free height.
+  - **Left-click (hold to repeat):** punch, 18 damage up to 12 blocks away; breaks blocks where it lands.
+  - **Right-click:** crystal fist smash, 40 damage in a 5.5-block radius and a crater. 5 s cooldown.
+  - Your own hearts are safe inside. The body takes half damage, but the **nape** takes 2.5x. It heals 2 HP/s after 5 s without a hit.
+  - Leaves break as you walk, small monsters get trampled, and falls do no damage. Items cannot be used while shifted.
+  - **The catch:** the Sky Corps hunts you while you are a titan. A squad of 3 arrives after 10 s, then about every 45 s. They stop when you turn back, unless you hurt them. Creative players are ignored.
+  - If the titan is beaten you drop out alive, weakened, and the ring rests for 30 s.
   - **Space (in the air):** gas boost toward where you look. **WASD** steers slightly.
   - Flying through a mob slashes it for 6–20 damage, depending on speed.
   - Speed lines, camera tilt and the wider view follow the game's *FOV Effects* setting.
@@ -109,6 +121,11 @@ Output lands in `build/libs/`.
 - [x] Stonehide Titan and Sky Corps
 - [x] Guild Mage
 - [x] Boss mob (Pale Empress)
+- [x] Six tameable elemental dragons
+- [x] Dragon riding for players and Guild Mages
+- [x] Tenroot and the Ascended Pale Empress
+- [x] Titan shifting
+- [x] Elemental amulets
 - [ ] Replace placeholder textures with real pixel art
 
 ## Notes
@@ -144,6 +161,7 @@ Output lands in `build/libs/`.
 **Sky Corps Soldier** (`sky_corps`): sundalong may Vertical Gear at dalawang blade. 30 HP. Lumalabas nang 2-3 sa kapatagan.
 
 - Titan lang ang tinutugis: kakabit ng cable, iikot sa likod, at hihiwa sa core. Gaganti sa iba kapag inatake.
+- Tinutugis din ang player na nag-titan (Shifter Ring), at batok ang hinihiwa. Umaalis ang tinawag na squad 20 segundo matapos mawalan ng tinutugis.
 
 **Guild Mage** (`guild_mage`): salamangkerong villager na naka-asul na amerikana. 40 HP. Kaugali ng Shinobi: halimaw lang ang kalaban, at gaganti lang sa player kapag sinaktan.
 
@@ -155,7 +173,52 @@ Output lands in `build/libs/`.
 - Limang sunod-sunod na **itim na tungkod** (6 damage bawat isa, may bagal at hina).
 - Humahaba ang **buhok** para hulihin, sakalin at ihagis ka. Tamaan siya ng 6 pataas na damage para mapabitaw.
 
+**Tenroot** (`tenroot`): higanteng halimaw na ugat na may sampung buntot at iisang pulang mata. 400 HP, may boss bar. Napakabihirang lumabas sa gabi sa mga gubat.
+
+- Itinataas ang sampung buntot saka sabay na ihahampas sa paligid (14 damage, 10 blocks).
+- Nag-iipon ng **itim na bomba** sa bibig (hanggang 24 damage, 5 blocks). Hindi nakakasira ng blocks; ligtas ang nasa likod ng pader.
+- Kapag nakita ito ng **Pale Empress** (48 blocks), igagapos niya ito at gagawing **higanteng puno**, saka kakainin ang bunga.
+
+**Ascended Pale Empress**: ang Empress na nakakain ng bunga. 500 HP, gumagaling ng 2 HP bawat segundo, may ikatlong mata, at dumidilim ang langit.
+
+- Tigsasampung bugso ng tatluhang tungkod, mas masakit na buhok, at itim na bola (hanggang 28 damage, 6 blocks). Kusa niyang hinahabol ang warden at kaya itong patayin.
+- Para mapigilan: patayin ang Empress habang gumagapos (makakawala ang Tenroot), o putulin ang puno (150 HP na lang) bago maubos ang bunga.
+
+### Elemental dragons
+
+Anim na dragon, magkakaiba ang katawan. **Neutral** silang lahat: payapa hanggang saktan mo. **Tameable** din: pakainin ng paboritong pagkain (1 sa 5 ang tsansa bawat pakain, hindi puwede habang galit).
+
+| Dragon | Anyo | HP | Atake | Pagkain | Saan |
+|---|---|---|---|---|---|
+| **Fire** (`fire_dragon`) | wyvern | 200 | buga ng apoy, pagsisid | Blaze Rod | badlands, savanna, desert |
+| **Wind** (`wind_dragon`) | mahabang dragon ng Silangan | 180 | bugso ng hangin, ipo-ipo | Breeze Rod | windswept hills, meadow, cherry grove |
+| **Water** (`water_dragon`) | sea serpent | 200 | sinag ng tubig, kagat at hila pailalim | Nautilus Shell | mga ocean |
+| **Earth** (`earth_dragon`) | reptilyang apat ang paa, hindi lumilipad | 260 | suwag, mga batong tulis | Golden Carrot | plains, forest, taiga |
+| **Ice** (`ice_dragon`) | may kristal na pakpak at korona | 190 | bugang nagpapayelo, bumabagsak na yelo | Blue Ice | snowy plains, ice spikes, matataas na bundok |
+| **Lightning** (`lightning_dragon`) | payat, apat ang pakpak | 150 | tatlong sugod na parang kidlat, tama ng kidlat | Amethyst Shard | windswept savanna, matataas na bundok |
+
+- Ang na-tame ay sumusunod sa iyo at lumalaban sa kaaway mo. Sneak + right-click nang walang hawak para umupo o tumayo; pakainin para gumaling (20 HP).
+- Bumababa ang lumilipad paminsan-minsan, o kapag hawak mo ang paborito nito.
+
+**Pagsakay**: i-right-click ang sarili mong dragon nang walang hawak.
+
+| Pindot | Gawa |
+|---|---|
+| W/A/S/D | lipad, langoy o takbo papunta sa tinitingnan |
+| Space | pataas (Earth: talon; Water: talon palabas ng tubig habang pasulong) |
+| **V** / **B** | una at ikalawang atake, papunta sa tinitingnan |
+| Shift | bumaba; may Slow Falling kapag nasa ere |
+
+- Sa mga sugod (Fire, Water, Lightning, Earth), ang dragon ang nagmamaneho hanggang matapos ang atake.
+- Hindi nalulunod ang nakasakay sa Water, player man o mage; may 10 segundo pang hininga pagbaba. Tago muna ang espada ng Vertical Gear (G) bago sumakay.
+
+**Guild Mage at dragon**: kapag nakakita ang mage ng ligaw na dragon (32 blocks), tatawagin niya ito at aalukin ng paborito nitong pagkain. Kapag napaamo, nakasakay na agad siya at magkasama silang lalaban. Hindi nila inaagaw ang dragon mo. Kapag namatay ang mage, ligaw ulit ang dragon at puwede mo nang paamuin.
+
 **Vertical Gear**: Titan Core sa gitna, piston sa itaas, lead sa magkabilang gilid, iron ingot sa apat na sulok.
+
+**Elemental Amulets**: 2 string sa itaas na sulok, 3 gold ingot (itaas at magkabilang gilid), lapis lazuli sa ibaba, at ang elemento sa gitna: blaze rod (Fire), blue ice (Ice), breeze rod (Wind), nautilus shell (Water), emerald (Earth), amethyst shard (Lightning).
+
+**Shifter Ring**: Titan Core sa itaas na gitna, at gold ingot sa kaliwa, kanan at ibaba ng bakanteng gitna.
 
 Pang-craft ng espada (E sa magkabilang itaas, 3 Demon Horn o Mask Shard, netherite ingot sa gitna, diamond sword sa ibaba):
 
@@ -187,6 +250,17 @@ Hawakan ang item at i-right-click. Iipunin muna sa palad; hindi ito matutuloy ka
 |---|---|
 | Turtle Wave (`turtle_wave`) | Hawakan ang right-click para mag-ipon sa tagiliran (puno sa 2s), bitawan para ibuga. Mas matagal na ipon, mas malakas. Humahaba ang sinag hanggang 40 blocks, sumusunod nang dahan-dahan sa tingin, tinatangay ang tinatamaan (hanggang 54 damage), at sumasabog sa dulo. Hindi lalabas kapag pinitik lang. Gumagana sa kabilang kamay ng Twin Fang Kunai. |
 | Spirit Bomb (`spirit_bomb`) | Hawakan ang right-click nang 5s habang iniipon sa itaas ang enerhiya ng paligid; kusa itong ihahagis sa tinitingnan. Mabagal itong babagsak, babaon sa lupa, saka sasabog (20 blocks ang hukay, 40 blocks ang pinsala). |
+| Divine Repulsion (`divine_repulsion`) | Right-click: iipunin nang 0.6s ang pwersa, saka kakawala ang bilog na alon hanggang 14 blocks. Tinatangay ang bawat maabutan (40 damage, hanggang 113 sa mismong tabi), ibinabalik ang mga palaso at iba pang bala, at nag-iiwan ng mababaw na hukay (hindi natitinag ang obsidian, walang item drops). Ligtas ang mga alaga at clone mo. 8s cooldown. Gumagana sa kabilang kamay ng Twin Fang Kunai. |
+
+## Mga teknik ng mata
+
+Hindi tinatamaan ang mga alaga, dragon at clone mo, at walang cooldown kapag walang tinamaan.
+
+| Item | Takbo |
+|---|---|
+| Gravity Tomb (`gravity_tomb`) | Right-click sa target hanggang 24 blocks: itim na bola ang lilipad sa langit, hihigupin ang target, ang mga katabi nito at ang lupa sa paligid (10 blocks), saka mabubuo ang buwan mula sa mismong lupang iyon. 30 damage sa pagsara at nakakulong sila sa loob. Hindi natitinag ang bedrock at mga lalagyan gaya ng chest. 15s cooldown. |
+| Kamui Shard (`kamui_shard`) | Right-click sa mob hanggang 16 blocks: pipilipitin ang espasyo at hihigupin siya sa ibang dimensyon (walang drops). Hindi tinatablan ang mga player. 7.5s cooldown. |
+| Shadowflame Brand (`shadowflame_brand`) | Right-click sa target o sa lupa hanggang 20 blocks: sisiklab doon ang itim na apoy. Balot ang buong katawan nang 5s (3 damage bawat segundo), kumakalat sa kahoy, at bumabalik sa dati ang lupa pagkatapos. 3.5s cooldown. |
 
 ## Mga espadang anime
 

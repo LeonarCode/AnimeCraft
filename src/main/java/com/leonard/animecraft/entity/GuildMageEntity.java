@@ -1,5 +1,6 @@
 package com.leonard.animecraft.entity;
 
+import com.leonard.animecraft.entity.dragon.ElementalDragonEntity;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -7,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,9 +26,11 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Comparator;
 import java.util.EnumSet;
 
 /**
@@ -39,6 +43,7 @@ public class GuildMageEntity extends PathfinderMob {
     private static final int CAST_TICKS = 18;
     private static final double RANGE = 14;
     private static final double TOO_CLOSE = 5;
+    private static final double RIDING_RANGE = 28;
 
     private MagicElement lastElement;
     private float cast;
@@ -100,12 +105,25 @@ public class GuildMageEntity extends PathfinderMob {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new CastGoal());
+        goalSelector.addGoal(2, new TameDragonGoal());
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Mob.class, 5, true, false,
                 (mob, level) -> mob instanceof Enemy && !(mob instanceof Creeper)));
+    }
+
+    /** Malaya na ang dragon kapag namatay ang mage. */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (level() instanceof ServerLevel level) {
+            for (ElementalDragonEntity dragon : level.getEntitiesOfClass(ElementalDragonEntity.class,
+                    getBoundingBox().inflate(64), dragon -> dragon.isOwnedBy(this))) {
+                dragon.release();
+            }
+        }
     }
 
     @Override
@@ -132,6 +150,109 @@ public class GuildMageEntity extends PathfinderMob {
         }
         lastElement = next;
         return next;
+    }
+
+    /** Tinatawag ang nakitang ligaw na dragon, inaalok ng paborito nito, at sumasakay kapag napaamo. */
+    private final class TameDragonGoal extends Goal {
+        private static final double SIGHT = 32;
+        private static final double REACH = 7;
+        private static final int OFFER_TICKS = 40;
+        private static final int GIVE_UP_TICKS = 1200;
+        private ElementalDragonEntity dragon;
+        private int delay;
+        private int time;
+        private int offer;
+
+        private TameDragonGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private boolean suits(ElementalDragonEntity candidate) {
+            return candidate.isAlive() && !candidate.isVehicle() && candidate.getTarget() == null
+                    && (candidate.isTame() ? candidate.isOwnedBy(GuildMageEntity.this)
+                    : candidate.caller() == null || candidate.caller() == GuildMageEntity.this);
+        }
+
+        @Override
+        public boolean canUse() {
+            if (isPassenger() || getTarget() != null || --delay > 0) {
+                return false;
+            }
+            delay = 10;
+            dragon = level().getEntitiesOfClass(ElementalDragonEntity.class, getBoundingBox().inflate(SIGHT),
+                            candidate -> suits(candidate) && getSensing().hasLineOfSight(candidate)).stream()
+                    .min(Comparator.comparingDouble(GuildMageEntity.this::distanceToSqr)).orElse(null);
+            return dragon != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !isPassenger() && getTarget() == null && suits(dragon) && distanceTo(dragon) < SIGHT * 1.5 && time < GIVE_UP_TICKS;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            time = 0;
+            offer = 0;
+        }
+
+        @Override
+        public void stop() {
+            delay = time >= GIVE_UP_TICKS ? 300 : 10; // hal. hindi maabot
+            startCast(null);
+            setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            getNavigation().stop();
+            dragon = null;
+        }
+
+        @Override
+        public void tick() {
+            time++;
+            dragon.call(GuildMageEntity.this);
+            getLookControl().setLookAt(dragon, 30, 30);
+            if (getMainHandItem().isEmpty()) {
+                setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(dragon.element.food));
+            }
+            if (distanceTo(dragon) > REACH) {
+                offer = 0;
+                startCast(null);
+                Vec3 gap = dragon.position().subtract(position());
+                if (gap.horizontalDistance() > REACH - 1 && time % 10 == 1) {
+                    getNavigation().moveTo(dragon, 1.1);
+                }
+                return;
+            }
+            getNavigation().stop();
+            lookAt(dragon, 30, 30);
+            if (dragon.isOwnedBy(GuildMageEntity.this)) {
+                startRiding(dragon); // nahulog lang; sasakay ulit
+                return;
+            }
+            if (++offer == 1) {
+                startCast(MagicElement.valueOf(dragon.element.name()));
+            }
+            if (offer % 5 == 0 && level() instanceof ServerLevel level) {
+                Vec3 at = dragon.getBoundingBox().getCenter();
+                level.sendParticles(casting().particle(), at.x, at.y, at.z, 8, dragon.getBbWidth() / 2, 0.8, dragon.getBbWidth() / 2, 0.03);
+            }
+            if (offer < OFFER_TICKS) {
+                return;
+            }
+            offer = 0;
+            playSound(SoundEvents.HORSE_EAT, 1.5F, 0.6F);
+            if (random.nextInt(3) == 0) {
+                dragon.bond(GuildMageEntity.this);
+            } else {
+                startCast(null);
+                level().broadcastEntityEvent(dragon, (byte) 6); // usok: ayaw pa
+                dragon.playSound(SoundEvents.ENDER_DRAGON_GROWL, 1, 1.3F);
+            }
+        }
     }
 
     private final class CastGoal extends Goal {
@@ -188,7 +309,10 @@ public class GuildMageEntity extends PathfinderMob {
                 }
                 return;
             }
-            if (!sees || distance > RANGE) {
+            double range = isPassenger() ? RIDING_RANGE : RANGE;
+            if (isPassenger()) {
+                lookAt(target, 30, 30); // ang dragon ang lumalapit
+            } else if (!sees || distance > RANGE) {
                 getNavigation().moveTo(target, 1.1);
             } else {
                 getNavigation().stop();
@@ -198,7 +322,7 @@ public class GuildMageEntity extends PathfinderMob {
                 }
                 getMoveControl().strafe(distance < TOO_CLOSE ? -0.6F : 0, 0.35F * strafe);
             }
-            if (--cooldown <= 0 && sees && distance <= RANGE) {
+            if (--cooldown <= 0 && sees && distance <= range) {
                 time = 0;
                 startCast(nextElement());
             }

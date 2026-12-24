@@ -17,25 +17,26 @@
       "com.leonard.animecraft.gametest.ShinobiGameTest",
       "com.leonard.animecraft.gametest.MonsterGameTest",
       "com.leonard.animecraft.gametest.TitanGameTest",
+      "com.leonard.animecraft.gametest.TitanShiftGameTest",
       "com.leonard.animecraft.gametest.GuildGameTest",
+      "com.leonard.animecraft.gametest.AmuletGameTest",
+      "com.leonard.animecraft.gametest.RepulsionGameTest",
+      "com.leonard.animecraft.gametest.EyeGameTest",
+      "com.leonard.animecraft.gametest.TenrootGameTest",
+      "com.leonard.animecraft.gametest.DragonGameTest",
+      "com.leonard.animecraft.gametest.DragonRideGameTest",
       "com.leonard.animecraft.gametest.GearServerGameTest"
     ],
     "fabric-client-gametest": [
-      "com.leonard.animecraft.gametest.MoonGodDreamClientTest",
-      "com.leonard.animecraft.gametest.SusanooClientTest",
-      "com.leonard.animecraft.gametest.SwordClientTest",
-      "com.leonard.animecraft.gametest.KunaiClientTest",
-      "com.leonard.animecraft.gametest.ShadowCloneClientTest",
-      "com.leonard.animecraft.gametest.JutsuClientTest",
-      "com.leonard.animecraft.gametest.KiClientTest",
-      "com.leonard.animecraft.gametest.ShinobiClientTest",
-      "com.leonard.animecraft.gametest.MonsterClientTest",
-      "com.leonard.animecraft.gametest.TitanClientTest",
-      "com.leonard.animecraft.gametest.GuildClientTest",
-      "com.leonard.animecraft.gametest.SpiritBombClientTest",
-      "com.leonard.animecraft.gametest.GearFlightClientTest"
+      "com.leonard.animecraft.gametest.ClientSequenceTest"
     ]
   },
+  "mixins": [
+    {
+      "config": "animecraft-gametest.mixins.json",
+      "environment": "client"
+    }
+  ],
   "depends": {
     "animecraft": "*"
   }

@@ -1,7 +1,6 @@
 package com.leonard.animecraft.gametest;
 
 import com.leonard.animecraft.gear.GearServer;
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import com.leonard.animecraft.item.ModItems;
@@ -11,31 +10,25 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.world.phys.Vec3;
 
 /** Totoong client: pinipindot ang mga totoong key at sinusukat ang galaw. */
-public class GearFlightClientTest implements FabricClientGameTest {
+final class GearFlightClientTest {
     private static final String RELEASE_KEY = "key.animecraft.release_cable";
 
-    @Override
-    public void runTest(ClientGameTestContext context) {
-        if (ClientTestFilter.skips("gear")) {
-            return;
-        }
-        try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getServer().runCommand("gamemode survival @a");
-            world.getServer().runCommand("time set day");
-            // Malaking pader sa harap (timog) at sa kaliwa (silangan).
-            world.getServer().runCommand("fill -30 -60 34 34 -25 35 minecraft:stone_bricks");
-            world.getServer().runCommand("fill 24 -60 0 25 -25 35 minecraft:deepslate_bricks");
-            world.getServer().runCommand("item replace entity @a armor.chest with animecraft:vertical_gear");
-            reset(context, world);
+    static void play(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("gamemode survival @a");
+        world.getServer().runCommand("time set day");
+        // Malaking pader sa harap (timog) at sa kaliwa (silangan).
+        world.getServer().runCommand("fill -30 -60 34 34 -25 35 minecraft:stone_bricks");
+        world.getServer().runCommand("fill 24 -60 0 25 -25 35 minecraft:deepslate_bricks");
+        world.getServer().runCommand("item replace entity @a armor.chest with animecraft:vertical_gear");
+        reset(context, world);
 
-            cablePullsPlayerUp(context, world);
-            holdingFiresOnce(context, world);
-            repositionCancelAndRelease(context, world);
-            boostPushesForward(context, world);
-            slackCableAllowsWalking(context, world);
-            spectatorEndsFlight(context, world);
-            sheatheKeyFreesHands(context, world);
-        }
+        cablePullsPlayerUp(context, world);
+        holdingFiresOnce(context, world);
+        repositionCancelAndRelease(context, world);
+        boostPushesForward(context, world);
+        slackCableAllowsWalking(context, world);
+        spectatorEndsFlight(context, world);
+        sheatheKeyFreesHands(context, world);
     }
 
     private static void reset(ClientGameTestContext context, TestSingleplayerContext world) {

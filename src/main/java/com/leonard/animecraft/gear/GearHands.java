@@ -2,6 +2,7 @@ package com.leonard.animecraft.gear;
 
 import com.leonard.animecraft.item.ModItems;
 import com.leonard.animecraft.item.MoonGodDreamEffects;
+import com.leonard.animecraft.titan.TitanShift;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 
@@ -20,7 +21,7 @@ public final class GearHands {
 
     /** Suot ang gear at nakalabas ang mga espada: naka-lock ang mga kamay at gumagana ang cables. */
     public static boolean bladesDrawn(Player player) {
-        return isWearing(player) && !player.hasAttached(GearServer.SHEATHED);
+        return isWearing(player) && !player.hasAttached(GearServer.SHEATHED) && !TitanShift.isShifted(player);
     }
 
     /** Iisang tuntunin para sa server at client: kailan puwedeng gumana ang cables at lipad. */

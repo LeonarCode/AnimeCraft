@@ -1,6 +1,5 @@
 package com.leonard.animecraft.gametest;
 
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
@@ -9,22 +8,16 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** Totoong left-click at right-click gamit ang bawat espada, may screenshots ng bawat galaw. */
-public class SwordClientTest implements FabricClientGameTest {
-    @Override
-    public void runTest(ClientGameTestContext context) {
-        if (ClientTestFilter.skips("sword")) {
-            return;
-        }
-        try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getServer().runCommand("gamemode survival @a");
-            world.getServer().runCommand("time set 6000");
-            context.getInput().lookAt(0, 0);
-            sword(context, world, "hagoromo_blade", 5, 10);
-            sword(context, world, "crescent_reaver", 7, 14);
-            sword(context, world, "hanamai_blade", 11, 20);
-            sword(context, world, "flame_fang", 7, 14);
-            sword(context, world, "kusanagi_blade", 5, 10);
-        }
+final class SwordClientTest {
+    static void play(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("gamemode survival @a");
+        world.getServer().runCommand("time set 6000");
+        context.getInput().lookAt(0, 0);
+        sword(context, world, "hagoromo_blade", 5, 10);
+        sword(context, world, "crescent_reaver", 7, 14);
+        sword(context, world, "hanamai_blade", 11, 20);
+        sword(context, world, "flame_fang", 7, 14);
+        sword(context, world, "kusanagi_blade", 5, 10);
     }
 
     private static void sword(ClientGameTestContext context, TestSingleplayerContext world, String name,

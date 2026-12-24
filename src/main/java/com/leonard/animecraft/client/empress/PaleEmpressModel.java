@@ -18,6 +18,7 @@ public class PaleEmpressModel extends HumanoidModel<PaleEmpressRenderState> {
     private final ModelPart[] rightLock = new ModelPart[LOCKS];
     private final ModelPart[] leftLock = new ModelPart[LOCKS];
     private final ModelPart skirt;
+    private final ModelPart thirdEye;
 
     public PaleEmpressModel(ModelPart root) {
         super(root);
@@ -25,6 +26,7 @@ public class PaleEmpressModel extends HumanoidModel<PaleEmpressRenderState> {
         chain(head, "right_lock", rightLock);
         chain(head, "left_lock", leftLock);
         skirt = body.getChild("skirt");
+        thirdEye = head.getChild("third_eye");
     }
 
     private static void chain(ModelPart parent, String name, ModelPart[] parts) {
@@ -40,6 +42,9 @@ public class PaleEmpressModel extends HumanoidModel<PaleEmpressRenderState> {
                 .texOffs(0, 0).addBox(-4, -8, -4, 8, 8, 8), PartPose.ZERO);
         head.addOrReplaceChild("hat", CubeListBuilder.create()
                 .texOffs(32, 0).addBox(-4, -8, -4, 8, 8, 8, new CubeDeformation(0.4F)), PartPose.ZERO);
+        // Pulang mata sa noo; lumalabas lang kapag nakakain na ng bunga.
+        head.addOrReplaceChild("third_eye", CubeListBuilder.create()
+                .texOffs(56, 16).addBox(-1.5F, -1.5F, -0.5F, 3, 3, 1, new CubeDeformation(-0.15F)), PartPose.offset(0, -6.3F, -4.35F));
         for (int side = -1; side <= 1; side += 2) {
             PartDefinition horn = head.addOrReplaceChild(side < 0 ? "right_horn" : "left_horn", CubeListBuilder.create()
                     .texOffs(0, 0).addBox(-1, -3, -1, 2, 3, 2, new CubeDeformation(-0.2F)),
@@ -102,9 +107,18 @@ public class PaleEmpressModel extends HumanoidModel<PaleEmpressRenderState> {
         rightArm.zRot = Mth.lerp(state.hair, rightArm.zRot, 1.0F);
         leftArm.zRot = Mth.lerp(state.hair, leftArm.zRot, -1.0F);
 
+        // Nakataas ang dalawang kamay sa ilalim ng itim na bola.
+        float lift = Math.min(1, state.orb * 4);
+        rightArm.xRot = Mth.lerp(lift, rightArm.xRot, -2.9F);
+        leftArm.xRot = Mth.lerp(lift, leftArm.xRot, -2.9F);
+        rightArm.zRot = Mth.lerp(lift, rightArm.zRot, 0.25F);
+        leftArm.zRot = Mth.lerp(lift, leftArm.zRot, -0.25F);
+        thirdEye.visible = state.ascended;
+        float flare = state.ascended ? 0.2F : 0; // umaangat ang buhok sa lakas
+
         for (int i = 0; i < SEGMENTS; i++) {
             float wave = Mth.sin(age * 0.09F - i * 0.8F);
-            back[i].xRot = (i == 0 ? 0.12F - head.xRot : 0.03F) + wave * (0.03F + i * 0.02F) + drift * 0.14F + state.hair * 0.22F;
+            back[i].xRot = (i == 0 ? 0.12F - head.xRot : 0.03F) + wave * (0.03F + i * 0.02F) + drift * 0.14F + state.hair * 0.22F + flare;
             back[i].zRot = Mth.sin(age * 0.06F - i * 0.7F) * 0.03F * (i + 1);
         }
         for (int i = 0; i < LOCKS; i++) {

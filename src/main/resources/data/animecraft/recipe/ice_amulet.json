@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:string",
+    "G": "minecraft:gold_ingot",
+    "L": "minecraft:lapis_lazuli",
+    "E": "minecraft:blue_ice"
+  },
+  "pattern": [
+    "SGS",
+    "GEG",
+    " L "
+  ],
+  "result": {
+    "id": "animecraft:ice_amulet"
+  }
+}

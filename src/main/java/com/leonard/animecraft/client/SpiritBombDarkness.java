@@ -1,5 +1,6 @@
 package com.leonard.animecraft.client;
 
+import com.leonard.animecraft.client.eye.EyeVfx;
 import com.leonard.animecraft.entity.SpiritBombEntity;
 import com.leonard.animecraft.item.SpiritBombItem;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -18,7 +19,7 @@ import org.joml.Vector4fc;
 import java.util.Set;
 
 /**
- * Pagdilim ng paligid habang nagcha-charge at lumilipad ang Spirit Bomb. Itsura lang sa client:
+ * Pagdilim ng paligid habang nagcha-charge at lumilipad ang Spirit Bomb, at sa mga teknik ng mata. Itsura lang sa client:
  * hinahango sa nakikitang caster o bola, kaya kusang nawawala kahit paano man natapos ang cast,
  * at hindi nagagalaw ang totoong panahon ng mundo.
  */
@@ -96,6 +97,10 @@ public final class SpiritBombDarkness {
             // Ang liwanag ng pagsabog mismo ang magbabalik ng araw.
             if (entity instanceof SpiritBombEntity bomb && bomb.phase() != SpiritBombEntity.Phase.BURST) {
                 target = Math.max(target, nearness(viewer, entity));
+            }
+            float eye = EyeVfx.darkness(entity);
+            if (eye > 0) {
+                target = Math.max(target, eye * nearness(viewer, entity));
             }
         }
         return target;

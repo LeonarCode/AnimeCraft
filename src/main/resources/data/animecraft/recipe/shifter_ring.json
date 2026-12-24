@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "T": "animecraft:titan_core"
+  },
+  "pattern": [
+    " T ",
+    "G G",
+    " G "
+  ],
+  "result": {
+    "id": "animecraft:shifter_ring"
+  }
+}

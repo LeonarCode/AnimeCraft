@@ -1,6 +1,14 @@
 package com.leonard.animecraft.entity;
 
 import com.leonard.animecraft.Animecraft;
+import com.leonard.animecraft.entity.dragon.DragonHazardEntity;
+import com.leonard.animecraft.entity.dragon.EarthDragonEntity;
+import com.leonard.animecraft.entity.dragon.ElementalDragonEntity;
+import com.leonard.animecraft.entity.dragon.FireDragonEntity;
+import com.leonard.animecraft.entity.dragon.IceDragonEntity;
+import com.leonard.animecraft.entity.dragon.LightningDragonEntity;
+import com.leonard.animecraft.entity.dragon.WaterDragonEntity;
+import com.leonard.animecraft.entity.dragon.WindDragonEntity;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityType;
@@ -178,6 +186,54 @@ public final class ModEntityTypes {
                     .clientTrackingRange(12)
     );
 
+    public static final ResourceKey<EntityType<?>> KAMUI_ID = create("kamui");
+
+    public static final EntityType<KamuiEntity> KAMUI = register(
+            KAMUI_ID,
+            EntityType.Builder.<KamuiEntity>of(KamuiEntity::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon()
+    );
+
+    public static final ResourceKey<EntityType<?>> SHADOWFLAME_BURST_ID = create("shadowflame_burst");
+
+    public static final EntityType<ShadowflameBurstEntity> SHADOWFLAME_BURST = register(
+            SHADOWFLAME_BURST_ID,
+            EntityType.Builder.<ShadowflameBurstEntity>of(ShadowflameBurstEntity::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon()
+    );
+
+    public static final ResourceKey<EntityType<?>> GRAVITY_TOMB_ID = create("gravity_tomb");
+
+    public static final EntityType<GravityTombEntity> GRAVITY_TOMB = register(
+            GRAVITY_TOMB_ID,
+            EntityType.Builder.<GravityTombEntity>of(GravityTombEntity::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f)
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon()
+    );
+
+    public static final ResourceKey<EntityType<?>> DIVINE_REPULSION_ID = create("divine_repulsion");
+
+    public static final EntityType<DivineRepulsionEntity> DIVINE_REPULSION = register(
+            DIVINE_REPULSION_ID,
+            EntityType.Builder.<DivineRepulsionEntity>of(DivineRepulsionEntity::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon()
+    );
+
     public static final ResourceKey<EntityType<?>> MAGIC_SPELL_ID = create("magic_spell");
 
     public static final EntityType<MagicSpellEntity> MAGIC_SPELL = register(
@@ -198,6 +254,106 @@ public final class ModEntityTypes {
                     .sized(0.25f, 0.25f)
                     .clientTrackingRange(8)
                     .updateInterval(2)
+    );
+
+    public static final EntityType<TenrootEntity> TENROOT = register(
+            create("tenroot"),
+            FabricEntityType.Builder.<TenrootEntity>createMob(TenrootEntity::new, MobCategory.MONSTER,
+                            mob -> mob.defaultAttributes(TenrootEntity::createAttributes)
+                                    .spawnPlacement(SpawnPlacementTypes.ON_GROUND,
+                                            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, TenrootEntity::canSpawn))
+                    .sized(5f, 7f)
+                    .fireImmune()
+                    .clientTrackingRange(16)
+    );
+
+    /** Itim na bomba ng Tenroot at ng Ascended na Pale Empress. */
+    public static final EntityType<RootBombEntity> ROOT_BOMB = register(
+            create("root_bomb"),
+            EntityType.Builder.<RootBombEntity>of(RootBombEntity::new, MobCategory.MISC)
+                    .sized(1f, 1f)
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon()
+    );
+
+    public static final EntityType<FireDragonEntity> FIRE_DRAGON = register(
+            create("fire_dragon"),
+            FabricEntityType.Builder.<FireDragonEntity>createMob(FireDragonEntity::new, MobCategory.CREATURE,
+                            mob -> mob.defaultAttributes(FireDragonEntity::createAttributes)
+                                    .spawnPlacement(SpawnPlacementTypes.ON_GROUND,
+                                            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ElementalDragonEntity::canSpawn))
+                    .sized(3.6f, 3.4f)
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .updateInterval(2)
+    );
+
+    public static final EntityType<WindDragonEntity> WIND_DRAGON = register(
+            create("wind_dragon"),
+            FabricEntityType.Builder.<WindDragonEntity>createMob(WindDragonEntity::new, MobCategory.CREATURE,
+                            mob -> mob.defaultAttributes(WindDragonEntity::createAttributes)
+                                    .spawnPlacement(SpawnPlacementTypes.ON_GROUND,
+                                            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ElementalDragonEntity::canSpawn))
+                    .sized(3f, 2.6f)
+                    .clientTrackingRange(16)
+                    .updateInterval(2)
+    );
+
+    public static final EntityType<WaterDragonEntity> WATER_DRAGON = register(
+            create("water_dragon"),
+            FabricEntityType.Builder.<WaterDragonEntity>createMob(WaterDragonEntity::new, MobCategory.WATER_CREATURE,
+                            mob -> mob.defaultAttributes(WaterDragonEntity::createAttributes)
+                                    .spawnPlacement(SpawnPlacementTypes.IN_WATER,
+                                            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, WaterDragonEntity::canSpawnInOcean))
+                    .sized(2.8f, 2f)
+                    .clientTrackingRange(16)
+                    .updateInterval(2)
+    );
+
+    public static final EntityType<EarthDragonEntity> EARTH_DRAGON = register(
+            create("earth_dragon"),
+            FabricEntityType.Builder.<EarthDragonEntity>createMob(EarthDragonEntity::new, MobCategory.CREATURE,
+                            mob -> mob.defaultAttributes(EarthDragonEntity::createAttributes)
+                                    .spawnPlacement(SpawnPlacementTypes.ON_GROUND,
+                                            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ElementalDragonEntity::canSpawn))
+                    .sized(4f, 3.2f)
+                    .clientTrackingRange(16)
+                    .updateInterval(2)
+    );
+
+    public static final EntityType<IceDragonEntity> ICE_DRAGON = register(
+            create("ice_dragon"),
+            FabricEntityType.Builder.<IceDragonEntity>createMob(IceDragonEntity::new, MobCategory.CREATURE,
+                            mob -> mob.defaultAttributes(IceDragonEntity::createAttributes)
+                                    .spawnPlacement(SpawnPlacementTypes.ON_GROUND,
+                                            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ElementalDragonEntity::canSpawn))
+                    .sized(3.6f, 3.4f)
+                    .clientTrackingRange(16)
+                    .updateInterval(2)
+    );
+
+    public static final EntityType<LightningDragonEntity> LIGHTNING_DRAGON = register(
+            create("lightning_dragon"),
+            FabricEntityType.Builder.<LightningDragonEntity>createMob(LightningDragonEntity::new, MobCategory.CREATURE,
+                            mob -> mob.defaultAttributes(LightningDragonEntity::createAttributes)
+                                    .spawnPlacement(SpawnPlacementTypes.ON_GROUND,
+                                            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ElementalDragonEntity::canSpawn))
+                    .sized(3f, 2.8f)
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+    );
+
+    /** Ipo-ipo, batong tulis, yelo at kidlat ng mga dragon. */
+    public static final EntityType<DragonHazardEntity> DRAGON_HAZARD = register(
+            create("dragon_hazard"),
+            EntityType.Builder.<DragonHazardEntity>of(DragonHazardEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f)
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon()
     );
 
     private ModEntityTypes() {
@@ -227,8 +383,21 @@ public final class ModEntityTypes {
         BiomeModifications.addSpawn(zombieBiomes, MobCategory.MONSTER, MASK_WRAITH, 20, 1, 1);
         BiomeModifications.addSpawn(zombieBiomes, MobCategory.MONSTER, STONEHIDE_TITAN, 5, 1, 1);
         BiomeModifications.addSpawn(zombieBiomes, MobCategory.MONSTER, PALE_EMPRESS, 4, 1, 1);
+        BiomeModifications.addSpawn(zombieBiomes.and(BiomeSelectors.tag(BiomeTags.IS_FOREST)), MobCategory.MONSTER, TENROOT, 2, 1, 1);
         BiomeModifications.addSpawn(BiomeSelectors.includeByKey(Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS, Biomes.MEADOW, Biomes.SAVANNA),
                 MobCategory.CREATURE, SKY_CORPS, 3, 2, 3);
+        // Mga dragon: tig-iisa, at nakasalalay sa elemento ang tirahan.
+        BiomeModifications.addSpawn(BiomeSelectors.tag(BiomeTags.IS_BADLANDS).or(BiomeSelectors.includeByKey(Biomes.SAVANNA, Biomes.DESERT)),
+                MobCategory.CREATURE, FIRE_DRAGON, 1, 1, 1);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(Biomes.WINDSWEPT_HILLS, Biomes.WINDSWEPT_GRAVELLY_HILLS, Biomes.WINDSWEPT_FOREST,
+                Biomes.MEADOW, Biomes.CHERRY_GROVE), MobCategory.CREATURE, WIND_DRAGON, 1, 1, 1);
+        BiomeModifications.addSpawn(BiomeSelectors.tag(BiomeTags.IS_OCEAN), MobCategory.WATER_CREATURE, WATER_DRAGON, 1, 1, 1);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS, Biomes.FOREST, Biomes.TAIGA),
+                MobCategory.CREATURE, EARTH_DRAGON, 1, 1, 1);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(Biomes.SNOWY_PLAINS, Biomes.ICE_SPIKES, Biomes.SNOWY_SLOPES, Biomes.FROZEN_PEAKS),
+                MobCategory.CREATURE, ICE_DRAGON, 1, 1, 1);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(Biomes.WINDSWEPT_SAVANNA, Biomes.SAVANNA_PLATEAU, Biomes.STONY_PEAKS, Biomes.JAGGED_PEAKS),
+                MobCategory.CREATURE, LIGHTNING_DRAGON, 1, 1, 1);
         // Pag-reference lang sa class na ito, nagre-run na ang static fields sa itaas.
     }
 }

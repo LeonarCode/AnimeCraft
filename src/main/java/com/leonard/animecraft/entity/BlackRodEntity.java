@@ -1,5 +1,6 @@
 package com.leonard.animecraft.entity;
 
+import com.leonard.animecraft.mixin.DamageCooldownAccessor;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -71,7 +72,7 @@ public class BlackRodEntity extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        return super.canHitEntity(entity) && !(entity instanceof PaleEmpressEntity);
+        return super.canHitEntity(entity) && !(entity instanceof PaleEmpressEntity) && !(entity instanceof TenrootEntity);
     }
 
     @Override
@@ -79,7 +80,11 @@ public class BlackRodEntity extends Projectile {
         super.onHitEntity(hit);
         if (level() instanceof ServerLevel level && hit.getEntity() instanceof LivingEntity victim) {
             LivingEntity owner = getOwner() instanceof LivingEntity living ? living : null;
-            if (victim.hurtServer(level, damageSources().mobProjectile(this, owner), DAMAGE)) {
+            boolean ascended = owner instanceof PaleEmpressEntity empress && empress.isAscended();
+            if (ascended) { // bawat tungkod sa ulan ay tumatama
+                ((DamageCooldownAccessor) victim).animecraft$setDamageCooldown(0);
+            }
+            if (victim.hurtServer(level, damageSources().mobProjectile(this, owner), ascended ? DAMAGE * 1.8F : DAMAGE)) {
                 victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1), owner);
                 victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0), owner);
             }

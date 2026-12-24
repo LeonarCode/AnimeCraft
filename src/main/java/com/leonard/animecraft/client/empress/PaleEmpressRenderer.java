@@ -4,7 +4,9 @@ import com.leonard.animecraft.Animecraft;
 import com.leonard.animecraft.client.ModModelLayers;
 import com.leonard.animecraft.client.Quads;
 import com.leonard.animecraft.client.monster.GlowLayer;
+import com.leonard.animecraft.client.tenroot.RootShapes;
 import com.leonard.animecraft.entity.PaleEmpressEntity;
+import com.leonard.animecraft.entity.TenrootEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -39,9 +41,13 @@ public class PaleEmpressRenderer extends HumanoidMobRenderer<PaleEmpressEntity, 
         super.extractRenderState(empress, state, partialTick);
         state.hair = empress.hair(partialTick);
         state.aim = empress.aim(partialTick);
+        state.ascended = empress.isAscended();
+        state.orb = empress.orbCharge(partialTick);
         state.speed = (float) empress.getDeltaMovement().horizontalDistance();
         state.brightness = 0.55F + 0.45F * empress.level().getMaxLocalRawBrightness(empress.blockPosition()) / 15.0F;
         Vec3 origin = new Vec3(state.x, state.y, state.z);
+        TenrootEntity captive = empress.captive();
+        state.captive = captive == null ? null : captive.eye(partialTick).subtract(origin);
         state.hairRoot = empress.getEyePosition(partialTick).subtract(origin)
                 .subtract(Vec3.directionFromRotation(0, state.bodyRot).scale(0.3)).add(0, 0.1, 0);
         LivingEntity victim = state.hair > 0.01F ? empress.hairVictim() : null;
@@ -55,14 +61,33 @@ public class PaleEmpressRenderer extends HumanoidMobRenderer<PaleEmpressEntity, 
     @Override
     protected void scale(PaleEmpressRenderState state, PoseStack poseStack) {
         super.scale(state, poseStack);
-        poseStack.scale(SCALE, SCALE, SCALE);
+        float scale = state.ascended ? SCALE * 1.2F : SCALE;
+        poseStack.scale(scale, scale, scale);
     }
 
     @Override
     public void submit(PaleEmpressRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         super.submit(state, poseStack, collector, camera);
+        if (state.ascended || state.captive != null) {
+            collector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, buffer) -> power(pose, buffer, state));
+        }
         if (state.victim != null) {
             collector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, buffer) -> hair(pose, buffer, state));
+        }
+    }
+
+    private static void power(PoseStack.Pose pose, VertexConsumer buffer, PaleEmpressRenderState state) {
+        Vec3 front = Vec3.directionFromRotation(0, state.bodyRot);
+        Vec3 right = new Vec3(-front.z, 0, front.x);
+        if (state.captive != null) {
+            Vec3 hand = front.scale(0.8).add(right.scale(0.35)).add(0, 1.6, 0);
+            RootShapes.tethers(pose, buffer, hand, state.captive, 0.95F, state.ageInTicks);
+        }
+        if (state.ascended) {
+            RootShapes.truthOrbs(pose, buffer, front.scale(-0.9).add(0, 1.7, 0), right, state.ageInTicks);
+        }
+        if (state.orb > 0) {
+            RootShapes.gather(pose, buffer, new Vec3(0, 5, 0), state.orb, state.ageInTicks);
         }
     }
 
@@ -114,7 +139,7 @@ public class PaleEmpressRenderer extends HumanoidMobRenderer<PaleEmpressEntity, 
 
     @Override
     protected AABB getBoundingBoxForCulling(PaleEmpressEntity empress, float partialTick) {
-        return super.getBoundingBoxForCulling(empress, partialTick).inflate(empress.hair(partialTick) > 0 ? 16 : 2);
+        return super.getBoundingBoxForCulling(empress, partialTick).inflate(empress.hair(partialTick) > 0 || empress.captive() != null ? 20 : 7);
     }
 
     @Override

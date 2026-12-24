@@ -1,6 +1,7 @@
 package com.leonard.animecraft.item;
 
 import com.leonard.animecraft.Animecraft;
+import com.leonard.animecraft.entity.MagicElement;
 import com.leonard.animecraft.entity.ModEntityTypes;
 import com.leonard.animecraft.jutsu.Jutsu;
 import com.leonard.animecraft.jutsu.JutsuItem;
@@ -26,6 +27,8 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 public final class ModItems {
@@ -71,6 +74,20 @@ public final class ModItems {
             register("guild_mage_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntityTypes.GUILD_MAGE));
     public static final Item PALE_EMPRESS_SPAWN_EGG =
             register("pale_empress_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntityTypes.PALE_EMPRESS));
+    public static final Item TENROOT_SPAWN_EGG =
+            register("tenroot_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntityTypes.TENROOT));
+    public static final Item FIRE_DRAGON_SPAWN_EGG =
+            register("fire_dragon_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntityTypes.FIRE_DRAGON));
+    public static final Item WIND_DRAGON_SPAWN_EGG =
+            register("wind_dragon_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntityTypes.WIND_DRAGON));
+    public static final Item WATER_DRAGON_SPAWN_EGG =
+            register("water_dragon_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntityTypes.WATER_DRAGON));
+    public static final Item EARTH_DRAGON_SPAWN_EGG =
+            register("earth_dragon_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntityTypes.EARTH_DRAGON));
+    public static final Item ICE_DRAGON_SPAWN_EGG =
+            register("ice_dragon_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntityTypes.ICE_DRAGON));
+    public static final Item LIGHTNING_DRAGON_SPAWN_EGG =
+            register("lightning_dragon_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntityTypes.LIGHTNING_DRAGON));
     public static final Item DEMON_HORN = register("demon_horn", Item::new, new Item.Properties());
     public static final Item TITAN_CORE = register("titan_core", Item::new, new Item.Properties());
     public static final Item MASK_SHARD = register("mask_shard", Item::new, new Item.Properties());
@@ -78,10 +95,6 @@ public final class ModItems {
             register("rasengan", properties -> new JutsuItem(Jutsu.RASENGAN, properties), new Item.Properties().stacksTo(1));
     public static final Item CHIDORI =
             register("chidori", properties -> new JutsuItem(Jutsu.CHIDORI, properties), new Item.Properties().stacksTo(1));
-    public static final Item CINDERCLAW_GAUNTLETS =
-            register("cinderclaw_gauntlets", CinderclawGauntletsItem::new, new Item.Properties().stacksTo(1));
-    public static final Item FROSTBIND_GAUNTLETS =
-            register("frostbind_gauntlets", FrostbindGauntletsItem::new, new Item.Properties().stacksTo(1));
     public static final Item SHADOWFLAME_BRAND =
             register("shadowflame_brand", ShadowflameBrandItem::new, new Item.Properties().stacksTo(1));
     public static final Item KAMUI_SHARD =
@@ -90,6 +103,16 @@ public final class ModItems {
             register("shadow_clone_seal", ShadowCloneItem::new, new Item.Properties().stacksTo(1));
     public static final Item SUSANOO_WARD =
             register("susanoo_ward", SusanooItem::new, new Item.Properties().stacksTo(1));
+    public static final Item FIRE_AMULET = registerAmulet(MagicElement.FIRE);
+    public static final Item ICE_AMULET = registerAmulet(MagicElement.ICE);
+    public static final Item WIND_AMULET = registerAmulet(MagicElement.WIND);
+    public static final Item WATER_AMULET = registerAmulet(MagicElement.WATER);
+    public static final Item EARTH_AMULET = registerAmulet(MagicElement.EARTH);
+    public static final Item LIGHTNING_AMULET = registerAmulet(MagicElement.LIGHTNING);
+    public static final List<Item> AMULETS = List.of(FIRE_AMULET, ICE_AMULET, WIND_AMULET,
+            WATER_AMULET, EARTH_AMULET, LIGHTNING_AMULET);
+    public static final Item SHIFTER_RING =
+            register("shifter_ring", ShifterRingItem::new, new Item.Properties().stacksTo(1));
     public static final Item SUSANOO_ARROW_HEAD = register("susanoo_arrow_head", Item::new, new Item.Properties());
     public static final Item MOON_GOD_DREAM =
             register("moon_god_dream", MoonGodDreamItem::new, new Item.Properties().stacksTo(1));
@@ -111,6 +134,10 @@ public final class ModItems {
                 new Item.Properties().sword(ToolMaterial.NETHERITE, 3.0F, -2.4F)
                         .component(DataComponents.UNBREAKABLE, Unit.INSTANCE));
     }
+    private static Item registerAmulet(MagicElement element) {
+        return register(element.name().toLowerCase(Locale.ROOT) + "_amulet", properties -> new AmuletItem(element, properties),
+                new Item.Properties().stacksTo(1));
+    }
     private static ResourceKey<Item> keyOf(String name) {
         return ResourceKey.create(Registries.ITEM, Animecraft.id(name));
     }
@@ -128,6 +155,13 @@ public final class ModItems {
             tab.accept(SKY_CORPS_SPAWN_EGG);
             tab.accept(GUILD_MAGE_SPAWN_EGG);
             tab.accept(PALE_EMPRESS_SPAWN_EGG);
+            tab.accept(TENROOT_SPAWN_EGG);
+            tab.accept(FIRE_DRAGON_SPAWN_EGG);
+            tab.accept(WIND_DRAGON_SPAWN_EGG);
+            tab.accept(WATER_DRAGON_SPAWN_EGG);
+            tab.accept(EARTH_DRAGON_SPAWN_EGG);
+            tab.accept(ICE_DRAGON_SPAWN_EGG);
+            tab.accept(LIGHTNING_DRAGON_SPAWN_EGG);
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
                 .register(tab -> {
@@ -146,17 +180,24 @@ public final class ModItems {
                     tab.accept(SKY_CORPS_SPAWN_EGG);
                     tab.accept(GUILD_MAGE_SPAWN_EGG);
                     tab.accept(PALE_EMPRESS_SPAWN_EGG);
+                    tab.accept(TENROOT_SPAWN_EGG);
+                    tab.accept(FIRE_DRAGON_SPAWN_EGG);
+                    tab.accept(WIND_DRAGON_SPAWN_EGG);
+                    tab.accept(WATER_DRAGON_SPAWN_EGG);
+                    tab.accept(EARTH_DRAGON_SPAWN_EGG);
+                    tab.accept(ICE_DRAGON_SPAWN_EGG);
+                    tab.accept(LIGHTNING_DRAGON_SPAWN_EGG);
                     tab.accept(DEMON_HORN);
                     tab.accept(MASK_SHARD);
                     tab.accept(TITAN_CORE);
                     tab.accept(RASENGAN);
                     tab.accept(CHIDORI);
-                    tab.accept(CINDERCLAW_GAUNTLETS);
-                    tab.accept(FROSTBIND_GAUNTLETS);
                     tab.accept(SHADOWFLAME_BRAND);
                     tab.accept(KAMUI_SHARD);
                     tab.accept(SHADOW_CLONE_SEAL);
                     tab.accept(SUSANOO_WARD);
+                    AMULETS.forEach(tab::accept);
+                    tab.accept(SHIFTER_RING);
                     tab.accept(MOON_GOD_DREAM);
                     tab.accept(DIVINE_REPULSION);
                     tab.accept(GRAVITY_TOMB);

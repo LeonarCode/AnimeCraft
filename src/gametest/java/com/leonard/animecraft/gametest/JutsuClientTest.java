@@ -1,31 +1,24 @@
 package com.leonard.animecraft.gametest;
 
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.world.phys.Vec3;
 
 /** Bawat yugto ng Rasengan, Chidori at Rasenshuriken sa totoong client. */
-public class JutsuClientTest implements FabricClientGameTest {
-    @Override
-    public void runTest(ClientGameTestContext context) {
-        if (ClientTestFilter.skips("jutsu")) {
-            return;
+final class JutsuClientTest {
+    static void play(ClientGameTestContext context, TestSingleplayerContext world) {
+        run(world, "gamemode survival @a");
+        run(world, "time set 6000");
+        context.getInput().lookAt(0, 0);
+        for (CameraType camera : new CameraType[]{CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK}) {
+            cast(context, world, camera, "rasengan", 8, new int[]{0, 10, 6, 5, 4, 4, 3, 4});
+            cast(context, world, camera, "chidori", 12, new int[]{0, 12, 7, 3, 3, 3, 4});
+            cast(context, world, camera, "wind_blade_bomb", 18, new int[]{0, 14, 9, 5, 5, 8, 14, 10});
         }
-        try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            run(world, "gamemode survival @a");
-            run(world, "time set 6000");
-            context.getInput().lookAt(0, 0);
-            for (CameraType camera : new CameraType[]{CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK}) {
-                cast(context, world, camera, "rasengan", 8, new int[]{0, 10, 6, 5, 4, 4, 3, 4});
-                cast(context, world, camera, "chidori", 12, new int[]{0, 12, 7, 3, 3, 3, 4});
-                cast(context, world, camera, "wind_blade_bomb", 18, new int[]{0, 14, 9, 5, 5, 8, 14, 10});
-            }
-            // Mula sa harap: ang pose habang nag-iipon.
-            for (String name : new String[]{"rasengan", "chidori", "wind_blade_bomb"}) {
-                cast(context, world, CameraType.THIRD_PERSON_FRONT, name, 40, new int[]{12});
-            }
+        // Mula sa harap: ang pose habang nag-iipon.
+        for (String name : new String[]{"rasengan", "chidori", "wind_blade_bomb"}) {
+            cast(context, world, CameraType.THIRD_PERSON_FRONT, name, 40, new int[]{12});
         }
     }
 

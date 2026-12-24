@@ -3,6 +3,7 @@ package com.leonard.animecraft.entity;
 import com.leonard.animecraft.mixin.DamageCooldownAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -24,20 +25,25 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Comparator;
 
 /**
  * Pale Empress: lumulutang na puting babae. Umiikot sa itaas ng target habang nagpapaputok ng
  * itim na tungkod, o pinapahaba ang buhok para hulihin at hilahin ito palapit.
  */
 public class PaleEmpressEntity extends Monster {
-    public enum Action {NONE, RODS, HAIR}
+    public enum Action {NONE, RODS, HAIR, SEAL, EAT, ORB}
 
     public static final int HAIR_REACH_TICKS = 10; // tagal bago umabot ang buhok
     private static final EntityDataAccessor<Integer> ACTION =
@@ -45,6 +51,13 @@ public class PaleEmpressEntity extends Monster {
     private static final EntityDataAccessor<Integer> VICTIM =
             SynchedEntityData.defineId(PaleEmpressEntity.class, EntityDataSerializers.INT);
 
+    private static final EntityDataAccessor<Boolean> ASCENDED =
+            SynchedEntityData.defineId(PaleEmpressEntity.class, EntityDataSerializers.BOOLEAN);
+
+    public static final int ORB_WINDUP = 40;
+    private static final double SIGHT = 48; // abot ng tingin sa Tenroot
+    private static final double SEAL_RANGE = 18;
+    private static final int GIVE_UP = 1200;
     private static final int ROD_WINDUP = 14;
     private static final int ROD_EVERY = 4;
     private static final int ROD_COUNT = 5;
@@ -68,6 +81,10 @@ public class PaleEmpressEntity extends Monster {
     private float aim;
     private float previousAim;
     private int shownVictim = -1;
+    private TenrootEntity quarry;
+    private int ritualTime;
+    private int searchDelay;
+    private int orbTime;
 
     public PaleEmpressEntity(EntityType<? extends PaleEmpressEntity> type, Level level) {
         super(type, level);
@@ -93,6 +110,7 @@ public class PaleEmpressEntity extends Monster {
         super.defineSynchedData(builder);
         builder.define(ACTION, 0);
         builder.define(VICTIM, -1);
+        builder.define(ASCENDED, false);
     }
 
     @Override
@@ -132,6 +150,31 @@ public class PaleEmpressEntity extends Monster {
         playSound(SoundEvents.BREEZE_INHALE, 1.5F, 0.7F);
     }
 
+    /** Nakakain na ng bunga ng Tenroot. */
+    public boolean isAscended() {
+        return entityData.get(ASCENDED);
+    }
+
+    public void startOrb() {
+        begin(Action.ORB, -1);
+        playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3, 0.8F);
+    }
+
+    /** 0 hanggang 1 habang nag-iipon ng itim na bola. */
+    public float orbCharge(float partialTick) {
+        return action() == Action.ORB ? Mth.clamp((orbTime + partialTick) / ORB_WINDUP, 0.02F, 1) : 0;
+    }
+
+    /** Pinag-iipunan ng itim na bola, sa ibabaw ng ulo. */
+    public Vec3 orb(float partialTick) {
+        return getPosition(partialTick).add(0, 5, 0);
+    }
+
+    /** Tenroot na iginagapos o kinakainan, para sa mga tanikala sa client. */
+    public TenrootEntity captive() {
+        return action() == Action.SEAL && level().getEntity(entityData.get(VICTIM)) instanceof TenrootEntity tenroot ? tenroot : null;
+    }
+
     private void begin(Action action, int victim) {
         time = 0;
         entityData.set(ACTION, action.ordinal());
@@ -148,17 +191,25 @@ public class PaleEmpressEntity extends Monster {
         super.tick();
         previousHair = hair;
         previousAim = aim;
+        orbTime = action() == Action.ORB ? orbTime + 1 : 0;
         if (entityData.get(VICTIM) >= 0) {
             shownVictim = entityData.get(VICTIM);
         }
         hair = Mth.clamp(hair + (action() == Action.HAIR ? 1.0F / HAIR_REACH_TICKS : -0.12F), 0, 1);
-        aim = Mth.clamp(aim + (action() == Action.RODS ? 0.12F : -0.12F), 0, 1);
+        aim = Mth.clamp(aim + (action() == Action.RODS || action() == Action.SEAL || action() == Action.EAT ? 0.12F : -0.12F), 0, 1);
     }
 
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         bossBar.setProgress(getHealth() / getMaxHealth());
+        if (isAscended() && tickCount % 10 == 0) {
+            heal(1);
+        }
+        if (!isAscended() && ritual(level)) {
+            time++;
+            return; // nakatuon sa puno, hindi muna lumalaban
+        }
         LivingEntity target = getTarget();
         if (target == null || !target.isAlive()) {
             if (action() != Action.NONE && action() != Action.HAIR) {
@@ -171,7 +222,9 @@ public class PaleEmpressEntity extends Monster {
         switch (action()) {
             case NONE -> {
                 if (target != null && --cooldown <= 0 && getSensing().hasLineOfSight(target)) {
-                    if (distanceTo(target) < HAIR_RANGE - 1 && random.nextInt(5) < 2) {
+                    if (isAscended() && random.nextInt(3) == 0) {
+                        startOrb();
+                    } else if (distanceTo(target) < HAIR_RANGE - 1 && random.nextInt(5) < 2) {
                         startHair(target);
                     } else {
                         startRods();
@@ -180,6 +233,130 @@ public class PaleEmpressEntity extends Monster {
             }
             case RODS -> rods(level, target);
             case HAIR -> hold(level);
+            case ORB -> hurl(level, target);
+            default -> rest(20); // naputol ang ritwal
+        }
+    }
+
+    // --- Ritwal: Tenroot -> puno -> bunga ---
+
+    /** true habang may inaasikasong Tenroot. */
+    private boolean ritual(ServerLevel level) {
+        if (quarry != null && (!quarry.isAlive() || quarry.phase() == TenrootEntity.Phase.EATEN || ++ritualTime > GIVE_UP
+                || distanceTo(quarry) > SIGHT * 1.5)) {
+            quarry = null;
+            searchDelay = 100;
+            rest(20);
+        }
+        if (quarry == null) {
+            if (--searchDelay > 0) {
+                return false;
+            }
+            searchDelay = 10;
+            quarry = level.getEntitiesOfClass(TenrootEntity.class, getBoundingBox().inflate(SIGHT),
+                            tenroot -> tenroot.isAlive() && tenroot.phase() != TenrootEntity.Phase.EATEN && hasLineOfSight(tenroot))
+                    .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+            if (quarry == null) {
+                return false;
+            }
+            ritualTime = 0;
+            begin(Action.NONE, -1);
+            playSound(SoundEvents.ILLUSIONER_PREPARE_BLINDNESS, 2, 1.2F);
+        }
+        Vec3 out = position().subtract(quarry.position()).multiply(1, 0, 1);
+        out = out.lengthSqr() < 0.01 ? quarry.facing(1) : out.normalize();
+        getLookControl().setLookAt(quarry.getX(), quarry.getY() + 6, quarry.getZ());
+        switch (quarry.phase()) {
+            case BEAST, SEALED -> {
+                Vec3 goal = quarry.position().add(out.scale(13)).add(0, 6, 0);
+                glide(goal, quarry.position().subtract(position()), 0.45, 20);
+                if (position().subtract(quarry.position()).horizontalDistance() < SEAL_RANGE && hasLineOfSight(quarry)) {
+                    if (action() != Action.SEAL) {
+                        begin(Action.SEAL, quarry.getId());
+                        playSound(SoundEvents.EVOKER_PREPARE_WOLOLO, 3, 0.7F);
+                    }
+                    quarry.seal();
+                } else if (action() == Action.SEAL) {
+                    begin(Action.NONE, -1);
+                }
+            }
+            case GROWING -> {
+                if (action() != Action.NONE) {
+                    begin(Action.NONE, -1);
+                }
+                glide(quarry.position().add(quarry.facing(1).scale(14)).add(0, 12, 0), quarry.position().subtract(position()), 0.3, 20);
+            }
+            default -> {
+                Vec3 fruit = quarry.fruit(1);
+                Vec3 spot = fruit.add(quarry.facing(1).scale(1.3)).subtract(0, getEyeHeight(), 0);
+                glide(spot, fruit.subtract(position()), 0.4, 20);
+                if (position().distanceTo(spot) < 1.2) {
+                    if (action() != Action.EAT) {
+                        begin(Action.EAT, quarry.getId());
+                    }
+                    if (time % 6 == 0) {
+                        playSound(SoundEvents.GENERIC_EAT.value(), 1.5F, 0.8F);
+                        level.sendParticles(ParticleTypes.CRIMSON_SPORE, fruit.x, fruit.y, fruit.z, 12, 0.4, 0.4, 0.4, 0);
+                    }
+                    if (quarry.bite()) {
+                        ascend(level);
+                    }
+                } else if (action() == Action.EAT) {
+                    begin(Action.NONE, -1);
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Minamana ang lakas ng Tenroot: ikatlong mata, 500 HP, at mas mabibigat na atake. */
+    public void ascend(ServerLevel level) {
+        quarry = null;
+        entityData.set(ASCENDED, true);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+        getAttribute(Attributes.ARMOR).setBaseValue(14);
+        setHealth(getMaxHealth());
+        xpReward = 250;
+        showPower();
+        rest(30);
+        playSound(SoundEvents.WITHER_SPAWN, 4, 1.2F);
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 1, getZ(), 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.2, getZ(), 160, 0.4, 0.8, 0.4, 0.5);
+        for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(10), entity -> TenrootEntity.isPrey(this, entity))) {
+            Vec3 push = near.position().subtract(position()).multiply(1, 0, 1).normalize().scale(1.4);
+            near.setDeltaMovement(push.x, 0.5, push.z);
+            near.needsSync = true;
+            near.syncVelocity = true;
+        }
+    }
+
+    /** Pula na ang boss bar at dumidilim ang langit. */
+    private void showPower() {
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Warden.class, true)); // may katapat na siya
+        bossBar.setName(getDisplayName());
+        bossBar.setColor(BossEvent.BossBarColor.RED);
+        bossBar.setDarkenScreen(true);
+        bossBar.setCreateWorldFog(true);
+    }
+
+    @Override
+    protected Component getTypeName() {
+        return isAscended() ? Component.translatable("entity.animecraft.pale_empress.ascended") : super.getTypeName();
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("Ascended", isAscended());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        if (input.getBooleanOr("Ascended", false)) {
+            entityData.set(ASCENDED, true);
+            xpReward = 250;
+            showPower();
         }
     }
 
@@ -209,14 +386,17 @@ public class PaleEmpressEntity extends Monster {
             goal = wander;
             face = goal.subtract(position());
         }
-        Vec3 offset = goal.subtract(position());
         // Halos nakatigil habang hawak ng buhok ang biktima.
-        double speed = action() == Action.HAIR ? 0.06 : target == null ? 0.12 : 0.34;
+        glide(goal, face, action() == Action.HAIR ? 0.06 : target == null ? 0.12 : isAscended() ? 0.5 : 0.34, target == null ? 4 : 20);
+    }
+
+    private void glide(Vec3 goal, Vec3 face, double speed, float turn) {
+        Vec3 offset = goal.subtract(position());
         Vec3 wanted = offset.length() < 0.5 ? Vec3.ZERO : offset.normalize().scale(Math.min(speed, offset.length() * 0.12));
         setDeltaMovement(getDeltaMovement().lerp(wanted, 0.18));
         if (face.horizontalDistanceSqr() > 0.05) {
             float yaw = (float) Math.toDegrees(Math.atan2(-face.x, face.z));
-            setYRot(Mth.approachDegrees(getYRot(), yaw, target == null ? 4 : 20));
+            setYRot(Mth.approachDegrees(getYRot(), yaw, turn));
             yBodyRot = getYRot();
         }
     }
@@ -250,15 +430,34 @@ public class PaleEmpressEntity extends Monster {
         level.sendParticles(ParticleTypes.SMOKE, palm.x, palm.y, palm.z, 3, 0.1, 0.1, 0.1, 0.01);
         int shot = time - ROD_WINDUP;
         if (shot >= 0 && shot % ROD_EVERY == 0) {
-            BlackRodEntity rod = new BlackRodEntity(level, this, palm);
             Vec3 aim = target.getBoundingBox().getCenter().subtract(palm);
-            rod.shoot(aim.x, aim.y, aim.z, (float) ROD_SPEED, 3);
-            level.addFreshEntity(rod);
+            int fan = isAscended() ? 1 : 0; // tig-tatlo kapag Ascended
+            for (int i = -fan; i <= fan; i++) {
+                BlackRodEntity rod = new BlackRodEntity(level, this, palm);
+                Vec3 line = aim.yRot(i * 0.16F);
+                rod.shoot(line.x, line.y, line.z, (float) ROD_SPEED * (1 + fan * 0.35F), 3);
+                level.addFreshEntity(rod);
+            }
             playSound(SoundEvents.TRIDENT_THROW.value(), 1.2F, 0.6F);
             playSound(SoundEvents.WITHER_SHOOT, 0.4F, 1.6F);
         }
-        if (shot >= ROD_EVERY * (ROD_COUNT - 1)) {
-            rest(35 + random.nextInt(20));
+        if (shot >= ROD_EVERY * ((isAscended() ? ROD_COUNT * 2 : ROD_COUNT) - 1)) {
+            rest(pause(35 + random.nextInt(20)));
+        }
+    }
+
+    /** Kalahati lang ang pahinga kapag Ascended. */
+    private int pause(int ticks) {
+        return isAscended() ? ticks / 2 : ticks;
+    }
+
+    /** Itim na bolang iniipon sa ibabaw ng ulo saka ibinabagsak. */
+    private void hurl(ServerLevel level, LivingEntity target) {
+        if (target != null && time >= ORB_WINDUP) {
+            Vec3 from = orb(1);
+            RootBombEntity.launch(level, this, from, target.getBoundingBox().getCenter().subtract(from), 1.3, 6, 28);
+            playSound(SoundEvents.WARDEN_SONIC_BOOM, 3, 0.8F);
+            rest(pause(60));
         }
     }
 
@@ -272,7 +471,7 @@ public class PaleEmpressEntity extends Monster {
         LivingEntity victim = hairVictim();
         if (victim == null || !victim.isAlive() || victim.level() != level || distanceTo(victim) > HAIR_RANGE + 3
                 || victim instanceof Player player && (player.isCreative() || player.isSpectator()) || time > HAIR_TICKS) {
-            rest(45 + random.nextInt(20));
+            rest(pause(45 + random.nextInt(20)));
             return;
         }
         if (time < HAIR_REACH_TICKS) {
@@ -293,7 +492,7 @@ public class PaleEmpressEntity extends Monster {
         victim.resetFallDistance();
         if ((time - HAIR_REACH_TICKS) % 8 == 4) {
             ((DamageCooldownAccessor) victim).animecraft$setDamageCooldown(0);
-            victim.hurtServer(level, damageSources().mobAttack(this), HAIR_DAMAGE);
+            victim.hurtServer(level, damageSources().mobAttack(this), isAscended() ? HAIR_DAMAGE * 2.5F : HAIR_DAMAGE);
         }
         if (time == HAIR_TICKS) { // ihahagis bago bitawan
             Vec3 away = Vec3.directionFromRotation(0, getYRot());
@@ -305,7 +504,7 @@ public class PaleEmpressEntity extends Monster {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         boolean hurt = super.hurtServer(level, source, amount);
-        if (hurt && amount >= BREAK_FREE_DAMAGE && action() == Action.HAIR) {
+        if (hurt && amount >= BREAK_FREE_DAMAGE * (isAscended() ? 2.5F : 1) && action() == Action.HAIR) {
             rest(60); // napabitaw
             playSound(SoundEvents.SHEEP_SHEAR, 1.5F, 0.7F);
         }

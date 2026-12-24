@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** First person ng Turtle Wave at Spirit Bomb: dalawang sariling braso, hindi item. */
+/** First person ng Turtle Wave, Spirit Bomb, Divine Repulsion at Gravity Tomb: dalawang sariling braso, hindi item. */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 public abstract class KiHandMixin {
     @Shadow

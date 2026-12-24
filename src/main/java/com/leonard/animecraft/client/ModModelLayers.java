@@ -29,6 +29,9 @@ public final class ModModelLayers {
     public static final ModelLayerLocation STONEHIDE_TITAN =
             new ModelLayerLocation(Animecraft.id("stonehide_titan"), "main");
 
+    public static final ModelLayerLocation SHIFTED_TITAN =
+            new ModelLayerLocation(Animecraft.id("shifted_titan"), "main");
+
     public static final ModelLayerLocation SKY_CORPS =
             new ModelLayerLocation(Animecraft.id("sky_corps"), "main");
 

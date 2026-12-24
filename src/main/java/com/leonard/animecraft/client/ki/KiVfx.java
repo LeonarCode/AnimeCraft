@@ -1,9 +1,13 @@
 package com.leonard.animecraft.client.ki;
 
+import com.leonard.animecraft.client.eye.EyeVfx;
 import com.leonard.animecraft.client.jutsu.JutsuShapes;
 import com.leonard.animecraft.client.sword.SwordPose;
+import com.leonard.animecraft.entity.DivineRepulsionEntity;
 import com.leonard.animecraft.entity.SpiritBombEntity;
 import com.leonard.animecraft.entity.TurtleWaveEntity;
+import com.leonard.animecraft.item.DivineRepulsionItem;
+import com.leonard.animecraft.item.GravityTombItem;
 import com.leonard.animecraft.item.SpiritBombItem;
 import com.leonard.animecraft.item.TurtleWaveItem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -28,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Client na bahagi ng Turtle Wave at Spirit Bomb: pose, kamay, iniipong bola, at pagyanig ng camera. */
+/** Client na bahagi ng Turtle Wave, Spirit Bomb at Divine Repulsion: pose, kamay, iniipong bola, at pagyanig ng camera. Dito rin ang galaw ng Gravity Tomb. */
 public final class KiVfx {
     /** Puwesto ng dalawang braso sa first person (+x ang palabas ng bawat braso) at ng bola sa pagitan nila. */
     public record View(Vec3 main, Vec3 other, float ball, float time) {
@@ -37,6 +41,9 @@ public final class KiVfx {
     private static final int THROW_TICKS = 12;
     private static final Map<Integer, TurtleWaveEntity> WAVES = new HashMap<>();
     private static final Map<Integer, SpiritBombEntity> BOMBS = new HashMap<>();
+    private static final Map<Integer, DivineRepulsionEntity> PUSHES = new HashMap<>();
+    private static final float PUSH_POSE_TICKS = 20;
+    private static final float TOMB_POSE_TICKS = 44;
     private static float oldShake;
     private static float shake;
 
@@ -50,7 +57,8 @@ public final class KiVfx {
     }
 
     public static boolean isKi(ItemStack stack) {
-        return stack.getItem() instanceof TurtleWaveItem || stack.getItem() instanceof SpiritBombItem;
+        return stack.getItem() instanceof TurtleWaveItem || stack.getItem() instanceof SpiritBombItem
+                || stack.getItem() instanceof DivineRepulsionItem || stack.getItem() instanceof GravityTombItem;
     }
 
     private static boolean gathering(Player player) {
@@ -60,6 +68,12 @@ public final class KiVfx {
     /** Matatag ang tayo habang bumubuga; nakalutang kung nasa ere. */
     private static void brace(Minecraft client) {
         if (client.player == null || client.isPaused()) {
+            return;
+        }
+        DivineRepulsionEntity push = repulsion(client.player, 0);
+        if (push != null && push.pushTime(0) < DivineRepulsionEntity.PUSH_TICKS) { // nakalutang sa gitna ng alon
+            Vec3 velocity = client.player.getDeltaMovement();
+            client.player.setDeltaMovement(velocity.x * 0.4, client.player.onGround() ? velocity.y : Math.max(velocity.y, -0.02), velocity.z * 0.4);
             return;
         }
         TurtleWaveEntity wave = WAVES.get(client.player.getId());
@@ -76,6 +90,7 @@ public final class KiVfx {
         if (client.level == null || client.player == null) {
             WAVES.clear();
             BOMBS.clear();
+            PUSHES.clear();
             oldShake = shake = 0;
             return;
         }
@@ -84,9 +99,10 @@ public final class KiVfx {
         }
         WAVES.clear();
         BOMBS.clear();
+        PUSHES.clear();
         float target = 0;
         for (Entity entity : client.level.entitiesForRendering()) {
-            float strength = 0;
+            float strength = EyeVfx.shake(entity);
             if (entity instanceof TurtleWaveEntity wave) {
                 if (wave.owner() != null) {
                     WAVES.put(wave.owner().getId(), wave);
@@ -108,6 +124,15 @@ public final class KiVfx {
                     case SINK -> 0.7F;
                     case BURST -> 1.4F * Mth.clamp(1 - bomb.phaseTime(0) / SpiritBombEntity.BURST_TICKS, 0, 1);
                 };
+            } else if (entity instanceof DivineRepulsionEntity push) {
+                if (push.caster() instanceof Player caster) {
+                    PUSHES.put(caster.getId(), push);
+                    if (push.pushTime(0) < 0) {
+                        debris(client, caster, push.gather(0));
+                    }
+                }
+                strength = push.pushTime(0) < 0 ? 0.12F * push.gather(0)
+                        : 1.7F * Mth.clamp(1 - push.pushTime(0) / (DivineRepulsionEntity.PUSH_TICKS + 8), 0, 1);
             }
             if (strength > 0) {
                 target = Math.max(target, strength * (float) Mth.clamp(1.4 - client.player.distanceTo(entity) / 64, 0, 1));
@@ -151,6 +176,18 @@ public final class KiVfx {
         return wave == null || wave.isRemoved() ? null : wave;
     }
 
+    /** Null kapag wala o tapos na ang galaw ng katawan. */
+    private static DivineRepulsionEntity repulsion(Player player, float partialTick) {
+        DivineRepulsionEntity push = PUSHES.get(player.getId());
+        return push == null || push.isRemoved() || push.pushTime(partialTick) >= PUSH_POSE_TICKS ? null : push;
+    }
+
+    /** Ticks mula nang simulan ang Gravity Tomb; -1 kapag tapos na ang galaw. */
+    private static float tombTime(Player player, float partialTick) {
+        float time = EyeVfx.tombTime(player, partialTick);
+        return time < TOMB_POSE_TICKS ? time : -1;
+    }
+
     /** Ticks mula nang ihagis ang Spirit Bomb; -1 kapag tapos na ang galaw. */
     private static float thrown(Player player, float partialTick) {
         SpiritBombEntity bomb = BOMBS.get(player.getId());
@@ -159,6 +196,29 @@ public final class KiVfx {
     }
 
     public static SwordPose pose(Player player, float partialTick) {
+        DivineRepulsionEntity push = repulsion(player, partialTick);
+        if (push != null) {
+            float time = push.pushTime(partialTick);
+            if (time < 0) { // magkalapit ang mga palad sa harap ng dibdib
+                float t = JutsuShapes.ease(push.gather(partialTick) * 2);
+                float shudder = Mth.sin((player.tickCount + partialTick) * 3) * 0.03F;
+                return new SwordPose(t, -1.25F + shudder, -0.45F, -1.25F - shudder, 0.45F, 6 * t, 0);
+            }
+            float open = JutsuShapes.ease(time / 2.5F); // biglang bubuka ang dalawang kamay
+            float fade = 1 - JutsuShapes.ease((time - 12) / 8);
+            float arm = Mth.lerp(open, -1.25F, -0.35F);
+            float side = Mth.lerp(open, -0.45F, 1.5F);
+            return new SwordPose(fade, arm, side, arm, -side, Mth.lerp(open, 6, -9) * fade, 0);
+        }
+        float tomb = tombTime(player, partialTick);
+        if (tomb >= 0) { // magkaharap ang mga palad sa bola, saka itataas ito sa langit
+            float up = JutsuShapes.ease((tomb - 7) / 4);
+            float fade = JutsuShapes.ease(tomb / 4) * (1 - JutsuShapes.ease((tomb - 36) / 8));
+            float shudder = Mth.sin(tomb * 2.5F) * 0.03F;
+            float arm = Mth.lerp(up, -1.25F, -2.85F);
+            float side = Mth.lerp(up, -0.45F, -0.2F);
+            return new SwordPose(fade, arm + shudder, side, arm - shudder, -side, Mth.lerp(up, 8, -8) * fade, 0);
+        }
         TurtleWaveEntity wave = wave(player);
         if (wave != null) {
             float time = wave.phaseTime(partialTick);
@@ -199,7 +259,7 @@ public final class KiVfx {
 
     /** Kamay na may ginagawang ki; null kapag wala. */
     public static InteractionHand castingHand(Player player, float partialTick) {
-        if (wave(player) == null && !gathering(player) && thrown(player, partialTick) < 0) {
+        if (wave(player) == null && repulsion(player, partialTick) == null && tombTime(player, partialTick) < 0 && !gathering(player) && thrown(player, partialTick) < 0) {
             return null;
         }
         return isKi(player.getMainHandItem()) ? InteractionHand.MAIN_HAND
@@ -212,6 +272,28 @@ public final class KiVfx {
         double shudder = Math.sin(clock * 3) * 0.008;
         Vec3 rest = Vec3.ZERO;
         Vec3 restOther = new Vec3(0, -0.6, 0); // nasa ibaba ng screen
+        DivineRepulsionEntity repulsion = repulsion(player, partialTick);
+        if (repulsion != null) {
+            float time = repulsion.pushTime(partialTick);
+            Vec3 palms = new Vec3(-0.22, 0.12 + shudder, -0.15);
+            Vec3 spread = new Vec3(0.12, 0.3, -0.35);
+            if (time < 0) {
+                float t = JutsuShapes.ease(repulsion.gather(partialTick) * 2);
+                return new View(rest.lerp(palms, t), restOther.lerp(palms, t), 0, clock);
+            }
+            float open = JutsuShapes.ease(time / 2.5F);
+            float back = JutsuShapes.ease((time - 12) / 8);
+            return new View(palms.lerp(spread, open).lerp(rest, back), palms.lerp(spread, open).lerp(restOther, back), 0, clock);
+        }
+        float tomb = tombTime(player, partialTick);
+        if (tomb >= 0) {
+            Vec3 palms = new Vec3(-0.14, 0.05 + shudder, -0.15);
+            Vec3 lifted = new Vec3(0.02, 0.5 + shudder, -0.25);
+            float in = JutsuShapes.ease(tomb / 4);
+            float up = JutsuShapes.ease((tomb - 7) / 4);
+            float back = JutsuShapes.ease((tomb - 36) / 8);
+            return new View(rest.lerp(palms, in).lerp(lifted, up).lerp(rest, back), restOther.lerp(palms, in).lerp(lifted, up).lerp(restOther, back), 0, clock);
+        }
         if (wave != null) {
             float time = wave.phaseTime(partialTick);
             Vec3 cup = new Vec3(0.02, 0.02 + shudder, 0.05);

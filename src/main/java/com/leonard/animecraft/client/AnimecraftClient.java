@@ -8,6 +8,11 @@ import com.leonard.animecraft.client.gear.SpeedLines;
 import com.leonard.animecraft.client.jutsu.JutsuHandLayer;
 import com.leonard.animecraft.client.jutsu.JutsuVfx;
 import com.leonard.animecraft.client.jutsu.RasenshurikenRenderer;
+import com.leonard.animecraft.client.eye.EyeVfx;
+import com.leonard.animecraft.client.eye.GravityTombRenderer;
+import com.leonard.animecraft.client.eye.KamuiRenderer;
+import com.leonard.animecraft.client.eye.ShadowflameBurstRenderer;
+import com.leonard.animecraft.client.ki.DivineRepulsionRenderer;
 import com.leonard.animecraft.client.ki.KiVfx;
 import com.leonard.animecraft.client.ki.SpiritBombRenderer;
 import com.leonard.animecraft.client.ki.TurtleWaveRenderer;
@@ -15,12 +20,15 @@ import com.leonard.animecraft.client.susanoo.SusanooArrowRenderer;
 import com.leonard.animecraft.client.susanoo.SusanooModel;
 import com.leonard.animecraft.client.susanoo.SusanooRenderer;
 import com.leonard.animecraft.client.susanoo.SusanooVfx;
+import com.leonard.animecraft.client.dragon.DragonInput;
+import com.leonard.animecraft.client.dragon.DragonRenderer;
 import com.leonard.animecraft.client.empress.BlackRodRenderer;
 import com.leonard.animecraft.client.empress.PaleEmpressModel;
 import com.leonard.animecraft.client.empress.PaleEmpressRenderer;
 import com.leonard.animecraft.client.guild.GuildMageModel;
 import com.leonard.animecraft.client.guild.GuildMageRenderer;
 import com.leonard.animecraft.client.guild.MagicSpellRenderer;
+import com.leonard.animecraft.client.guild.MagicVfx;
 import com.leonard.animecraft.client.monster.MaskWraithModel;
 import com.leonard.animecraft.client.monster.MaskWraithRenderer;
 import com.leonard.animecraft.client.monster.NightDemonModel;
@@ -28,6 +36,9 @@ import com.leonard.animecraft.client.monster.NightDemonRenderer;
 import com.leonard.animecraft.client.shinobi.ShinobiModel;
 import com.leonard.animecraft.client.shinobi.ShinobiRenderer;
 import com.leonard.animecraft.client.sword.SwordVfx;
+import com.leonard.animecraft.client.tenroot.TenrootRenderer;
+import com.leonard.animecraft.client.titan.ShiftedTitan;
+import com.leonard.animecraft.client.titan.ShiftedTitanModel;
 import com.leonard.animecraft.client.titan.StonehideTitanModel;
 import com.leonard.animecraft.client.titan.StonehideTitanRenderer;
 import com.leonard.animecraft.client.titan.SkyCorpsModel;
@@ -53,11 +64,15 @@ public class AnimecraftClient implements ClientModInitializer {
         SwordVfx.initialize();
         JutsuVfx.initialize();
         KiVfx.initialize();
+        MagicVfx.initialize();
+        EyeVfx.initialize();
+        ModelLayerRegistry.registerModelLayer(ModModelLayers.SHIFTED_TITAN, ShiftedTitanModel::createLayer);
         ModelLayerRegistry.registerModelLayer(ModModelLayers.VERTICAL_GEAR, GearLayer::createLayer);
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof AvatarRenderer<?> avatarRenderer) {
                 helper.register(new GearLayer<>(avatarRenderer, context.getModelSet()));
                 helper.register(new JutsuHandLayer<>(avatarRenderer));
+                ShiftedTitan.bake(context.getModelSet());
             }
         });
         EntityRenderers.register(ModEntityTypes.KUNAI, KunaiRenderer::new);
@@ -85,6 +100,10 @@ public class AnimecraftClient implements ClientModInitializer {
         EntityRenderers.register(ModEntityTypes.PALE_EMPRESS, PaleEmpressRenderer::new);
         EntityRenderers.register(ModEntityTypes.BLACK_ROD, BlackRodRenderer::new);
 
+        DragonRenderer.initialize();
+        DragonInput.initialize();
+        TenrootRenderer.initialize();
+
         ModelLayerRegistry.registerModelLayer(ModModelLayers.SUSANOO, SusanooModel::createLayer);
         EntityRenderers.register(ModEntityTypes.SUSANOO, SusanooRenderer::new);
 
@@ -92,6 +111,10 @@ public class AnimecraftClient implements ClientModInitializer {
 
         EntityRenderers.register(ModEntityTypes.WIND_BLADE_BOMB, RasenshurikenRenderer::new);
 
+        EntityRenderers.register(ModEntityTypes.DIVINE_REPULSION, DivineRepulsionRenderer::new);
+        EntityRenderers.register(ModEntityTypes.GRAVITY_TOMB, GravityTombRenderer::new);
+        EntityRenderers.register(ModEntityTypes.KAMUI, KamuiRenderer::new);
+        EntityRenderers.register(ModEntityTypes.SHADOWFLAME_BURST, ShadowflameBurstRenderer::new);
         EntityRenderers.register(ModEntityTypes.SPIRIT_BOMB, SpiritBombRenderer::new);
         EntityRenderers.register(ModEntityTypes.TURTLE_WAVE, TurtleWaveRenderer::new);
     }

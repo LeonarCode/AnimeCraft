@@ -1,6 +1,7 @@
 package com.leonard.animecraft.entity;
 
 import com.leonard.animecraft.item.ModItems;
+import com.leonard.animecraft.titan.Titans;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -15,6 +16,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -33,13 +35,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 import java.util.EnumSet;
 
 /**
- * Sundalo ng Sky Corps — mga titan lang ang tinutugis. Kumakabit ng cable sa core, umiikot sa
+ * Sundalo ng Sky Corps — mga titan lang ang tinutugis, pati ang player na nag-titan. Kumakabit ng cable sa core, umiikot sa
  * likod ng titan, hihiwa, saka sisipa palayo para umulit. Gaganti lang sa iba kapag inatake.
  */
 public class SkyCorpsEntity extends PathfinderMob {
@@ -52,7 +56,11 @@ public class SkyCorpsEntity extends PathfinderMob {
     private static final int MAX_FLIGHT_TICKS = 80;
     private static final int RELOAD_TICKS = 30;
 
+    public static final int LEAVE_TICKS = 400;
+    private static final int NOT_ENLISTED = -1;
+
     private int reload = 10;
+    private int idle = NOT_ENLISTED;
     private float flight;
     private float previousFlight;
 
@@ -74,13 +82,18 @@ public class SkyCorpsEntity extends PathfinderMob {
         builder.define(CABLE_TARGET, NO_CABLE);
     }
 
+    /** Kasama sa squad na tinawag para sa isang titan: aalis kapag wala nang tinutugis. */
+    public void enlist() {
+        idle = 0;
+    }
+
     public boolean isGrappling() {
         return entityData.get(CABLE_TARGET) != NO_CABLE;
     }
 
     /** Titan na kinakabitan ng cable, o null; gumagana rin sa client para sa pagguhit. */
-    public StonehideTitanEntity cableTarget() {
-        return isGrappling() && level().getEntity(entityData.get(CABLE_TARGET)) instanceof StonehideTitanEntity titan ? titan : null;
+    public LivingEntity cableTarget() {
+        return isGrappling() && level().getEntity(entityData.get(CABLE_TARGET)) instanceof LivingEntity titan ? titan : null;
     }
 
     /** 0 hanggang 1: pose ng paglipad sa client. */
@@ -99,25 +112,31 @@ public class SkyCorpsEntity extends PathfinderMob {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new GrappleGoal());
-        goalSelector.addGoal(2, new AvoidEntityGoal<>(this, StonehideTitanEntity.class, 8.0F, 1.1, 1.3)); // hindi lalaban sa paanan
+        goalSelector.addGoal(2, new AvoidEntityGoal<>(this, LivingEntity.class, 8.0F, 1.1, 1.3, Titans::isPrey)); // hindi lalaban sa paanan
         goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.2, true) {
             @Override
             public boolean canUse() {
-                return !(getTarget() instanceof StonehideTitanEntity) && super.canUse();
+                return !Titans.isPrey(getTarget()) && super.canUse();
             }
         });
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, SkyCorpsEntity.class));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, StonehideTitanEntity.class, false) {
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, false) {
             /** Kita ang higante kahit may puno sa pagitan; laging humihingi ng line of sight ang vanilla. */
             @Override
             protected void findTarget() {
                 double range = getFollowDistance();
-                target = level().getEntitiesOfClass(StonehideTitanEntity.class, getBoundingBox().inflate(range),
-                                titan -> titan.isAlive() && distanceTo(titan) <= range).stream()
+                target = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range),
+                                titan -> Titans.isPrey(titan) && distanceTo(titan) <= range).stream()
                         .min(Comparator.comparingDouble(SkyCorpsEntity.this::distanceToSqr)).orElse(null);
+            }
+
+            /** Tao na ulit ang player: wala nang tinutugis. */
+            @Override
+            public boolean canContinueToUse() {
+                return Titans.isPrey(getTarget()) && super.canContinueToUse();
             }
         });
     }
@@ -153,6 +172,26 @@ public class SkyCorpsEntity extends PathfinderMob {
         if (reload > 0) {
             reload--;
         }
+        if (idle == NOT_ENLISTED) {
+            return;
+        }
+        idle = getTarget() == null ? idle + 1 : 0;
+        if (idle >= LEAVE_TICKS) { // tapos na ang misyon: aalis ang squad at hindi maiipon sa mundo
+            level.sendParticles(ParticleTypes.CLOUD, getX(), getY(0.5), getZ(), 20, 0.3, 0.6, 0.3, 0.05);
+            discard();
+        }
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("SquadIdle", idle);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        idle = input.getIntOr("SquadIdle", NOT_ENLISTED);
     }
 
     @Override
@@ -176,13 +215,12 @@ public class SkyCorpsEntity extends PathfinderMob {
 
         @Override
         public boolean canUse() {
-            return reload == 0 && !isPassenger() && getTarget() instanceof StonehideTitanEntity titan && titan.isAlive()
-                    && distanceTo(titan) < CABLE_RANGE;
+            return reload == 0 && !isPassenger() && Titans.isPrey(getTarget()) && distanceTo(getTarget()) < CABLE_RANGE;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return !done && time < MAX_FLIGHT_TICKS && getTarget() instanceof StonehideTitanEntity titan && titan.isAlive();
+            return !done && time < MAX_FLIGHT_TICKS && Titans.isPrey(getTarget());
         }
 
         @Override
@@ -194,8 +232,8 @@ public class SkyCorpsEntity extends PathfinderMob {
         public void start() {
             time = 0;
             done = false;
-            StonehideTitanEntity titan = (StonehideTitanEntity) getTarget();
-            Vec3 right = titan.facing(1).cross(new Vec3(0, 1, 0));
+            LivingEntity titan = getTarget();
+            Vec3 right = Titans.facing(titan, 1).cross(new Vec3(0, 1, 0));
             side = position().subtract(titan.position()).dot(right) >= 0 ? 1 : -1; // sa mas malapit na gilid iikot
             entityData.set(CABLE_TARGET, titan.getId());
             getNavigation().stop();
@@ -205,12 +243,13 @@ public class SkyCorpsEntity extends PathfinderMob {
 
         @Override
         public void tick() {
-            if (!(level() instanceof ServerLevel level) || !(getTarget() instanceof StonehideTitanEntity titan)) {
+            LivingEntity titan = getTarget();
+            if (!(level() instanceof ServerLevel level) || titan == null) {
                 return;
             }
             time++;
-            Vec3 core = titan.corePosition(1);
-            Vec3 facing = titan.facing(1);
+            Vec3 core = Titans.weakPoint(titan, 1);
+            Vec3 facing = Titans.facing(titan, 1);
             Vec3 body = getBoundingBox().getCenter();
             boolean behind = body.subtract(titan.position()).dot(facing) < -titan.getBbWidth() * 0.6;
             Vec3 goal = behind ? core.subtract(facing.scale(1.6))
@@ -233,7 +272,7 @@ public class SkyCorpsEntity extends PathfinderMob {
             }
         }
 
-        private void slash(ServerLevel level, StonehideTitanEntity titan, Vec3 core, Vec3 facing) {
+        private void slash(ServerLevel level, LivingEntity titan, Vec3 core, Vec3 facing) {
             swingForAttack(InteractionHand.MAIN_HAND);
             doHurtTarget(level, titan);
             Vec3 at = core.subtract(facing.scale(0.6));

@@ -1,10 +1,13 @@
 package com.leonard.animecraft.client.mixin;
 
+import com.leonard.animecraft.client.eye.EyeVfx;
 import com.leonard.animecraft.client.gear.GearVisuals;
+import com.leonard.animecraft.client.guild.MagicVfx;
 import com.leonard.animecraft.client.jutsu.JutsuVfx;
 import com.leonard.animecraft.client.ki.KiVfx;
 import com.leonard.animecraft.client.sword.SwordPose;
 import com.leonard.animecraft.client.sword.SwordVfx;
+import com.leonard.animecraft.client.titan.ShiftedTitan;
 import com.leonard.animecraft.item.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -30,6 +33,7 @@ public abstract class AvatarRendererMixin {
     private void animecraft$extractLean(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
         state.setData(GearVisuals.LEAN, avatar instanceof Player player ? GearVisuals.lean(player, partialTick) : 0.0F);
         state.setData(SwordPose.KEY, avatar instanceof Player player ? animecraft$pose(player, partialTick) : SwordPose.NONE);
+        state.setData(ShiftedTitan.KEY, avatar instanceof Player player ? ShiftedTitan.of(player, partialTick) : null);
         JutsuVfx.Hand right = avatar instanceof Player player ? JutsuVfx.hand(player, HumanoidArm.RIGHT, partialTick) : null;
         JutsuVfx.Hand left = avatar instanceof Player player ? JutsuVfx.hand(player, HumanoidArm.LEFT, partialTick) : null;
         state.setData(JutsuVfx.RIGHT, right);
@@ -52,12 +56,24 @@ public abstract class AvatarRendererMixin {
 
     @Unique
     private static SwordPose animecraft$pose(Player player, float partialTick) {
+        SwordPose bite = ShiftedTitan.bite(player, partialTick);
+        if (bite != SwordPose.NONE) {
+            return bite;
+        }
         SwordPose sword = SwordVfx.pose(player, partialTick);
         if (sword != SwordPose.NONE) {
             return sword;
         }
         SwordPose jutsu = JutsuVfx.pose(player, partialTick);
-        return jutsu == SwordPose.NONE ? KiVfx.pose(player, partialTick) : jutsu;
+        if (jutsu != SwordPose.NONE) {
+            return jutsu;
+        }
+        SwordPose ki = KiVfx.pose(player, partialTick);
+        if (ki != SwordPose.NONE) {
+            return ki;
+        }
+        SwordPose eye = EyeVfx.pose(player, partialTick);
+        return eye == SwordPose.NONE ? MagicVfx.pose(player, partialTick) : eye;
     }
 
     @Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",

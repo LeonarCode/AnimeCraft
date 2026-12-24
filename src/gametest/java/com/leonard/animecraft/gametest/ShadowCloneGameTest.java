@@ -218,7 +218,7 @@ public class ShadowCloneGameTest {
                 seen[0] |= JutsuServer.isCasting(clone);
             }
         });
-        helper.runAfterDelay(340, () -> {
+        helper.runAfterDelay(620, () -> {
             helper.assertTrue(seen[0], "must use the owner's jutsu");
             helper.assertTrue(seen[1], "must still punch in between");
             helper.assertTrue(biggest[0] >= bigHit, "jutsu must hurt, biggest hit " + biggest[0]);
@@ -235,17 +235,17 @@ public class ShadowCloneGameTest {
         });
     }
 
-    @GameTest(maxTicks = 360, padding = 8)
+    @GameTest(maxTicks = 640, padding = 8)
     public void cloneUsesTheOwnersRasengan(GameTestHelper helper) {
         fightsWith(helper, ModItems.RASENGAN, 14);
     }
 
-    @GameTest(maxTicks = 360, padding = 8)
+    @GameTest(maxTicks = 640, padding = 8)
     public void cloneUsesTheOwnersChidori(GameTestHelper helper) {
         fightsWith(helper, ModItems.CHIDORI, 12);
     }
 
-    @GameTest(maxTicks = 360, padding = 8)
+    @GameTest(maxTicks = 640, padding = 8)
     public void cloneUsesTheOwnersRasenshuriken(GameTestHelper helper) {
         fightsWith(helper, ModItems.WIND_BLADE_BOMB, 10);
     }

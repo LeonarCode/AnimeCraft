@@ -1,10 +1,15 @@
 package com.leonard.animecraft.item;
 
+import com.leonard.animecraft.Animecraft;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -29,6 +34,8 @@ public final class ShadowflameEffects {
     private static final int MAX_SPREAD_FIRES = 24; // takip sa kalat ng BAWAT burn, para hindi sumabog ang laki
     private static final int GLOBAL_MAX_FIRES = 48; // takip sa KABUUAN, kahit marami nang na-brand/na-ignite
     private static final int LINGER_TICKS = 100; // 5 segundo bago talaga mawala ang ground fire
+    private static final AttachmentType<Boolean> BURNING = AttachmentRegistry.create(Animecraft.id("shadowflame"),
+            builder -> builder.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
     private static final Map<UUID, Burn> ACTIVE = new ConcurrentHashMap<>();
     private static int globalFireCount = 0;
 
@@ -45,6 +52,7 @@ public final class ShadowflameEffects {
         // Kung may dati nang aktibong burn sa PAREHONG target, patayin muna yung mga naunang
         // Soul Fire/Soul Sand niya bago tayo gumawa ng bago — kung hindi, maiiwan silang
         // nag-aapoy habang-buhay dahil mawawala na sa tracking ang listahan nila.
+        target.setAttached(BURNING, true);
         Burn previous = ACTIVE.put(target.getUUID(), burn);
         if (previous != null) {
             previous.extinguishGround();
@@ -79,7 +87,13 @@ public final class ShadowflameEffects {
         Burn burn = ACTIVE.remove(target.getUUID());
         if (burn != null) {
             burn.extinguishGround();
+            target.removeAttached(BURNING);
         }
+    }
+
+    /** Nababalot ba ng itim na apoy; alam din ito ng client para sa itsura. */
+    public static boolean isBurning(LivingEntity target) {
+        return target.getAttachedOrElse(BURNING, false);
     }
 
     public static void initialize() {
@@ -244,10 +258,7 @@ public final class ShadowflameEffects {
             if (target != null) {
                 // === Entity-targeted na burn (galing sa apply()) ===
                 if (target.isAlive() && ticksLeft-- > 0) {
-                    // Panatilihing may normal fire visual bilang base (hindi natin mababago yung
-                    // kulay ng "nasusunog" overlay sa katawan nang walang mixin), pero yung
-                    // sariling dark particles + damage + purple na ground fire (Soul Fire,
-                    // re-textured) natin ang nagpapakita ng "cursed" na bersyon.
+                    // Ang EyeVictimMixin ang nagpapalit ng kahel na apoy sa katawan ng itim.
                     target.igniteForSeconds(2);
 
                     if (target.level() instanceof ServerLevel serverLevel) {
@@ -288,7 +299,13 @@ public final class ShadowflameEffects {
             // hayaan munang magningas ng ilang segundo yung ground fire bago talaga papawiin —
             // para hindi biglaan mawala.
             if (lingerLeft-- > 0) {
+                if (target != null && !target.isOnFire()) {
+                    target.removeAttached(BURNING);
+                }
                 return true;
+            }
+            if (target != null) {
+                target.removeAttached(BURNING);
             }
 
             extinguishGround();
