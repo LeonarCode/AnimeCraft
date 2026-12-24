@@ -21,6 +21,7 @@
       "com.leonard.animecraft.gametest.GuildGameTest",
       "com.leonard.animecraft.gametest.AmuletGameTest",
       "com.leonard.animecraft.gametest.RepulsionGameTest",
+      "com.leonard.animecraft.gametest.SkyCorpsFlightGameTest",
       "com.leonard.animecraft.gametest.EyeGameTest",
       "com.leonard.animecraft.gametest.TenrootGameTest",
       "com.leonard.animecraft.gametest.DragonGameTest",

@@ -2,6 +2,8 @@ package com.leonard.animecraft.entity;
 
 import com.leonard.animecraft.item.ModItems;
 import com.leonard.animecraft.titan.Titans;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -33,22 +35,30 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.Optional;
 
 /**
  * Sundalo ng Sky Corps — mga titan lang ang tinutugis, pati ang player na nag-titan. Kumakabit ng cable sa core, umiikot sa
- * likod ng titan, hihiwa, saka sisipa palayo para umulit. Gaganti lang sa iba kapag inatake.
+ * likod ng titan, hihiwa, saka sisipa palayo para umulit. Gaganti lang sa iba kapag inatake. Kapag walang titan, nagpapalipat-lipat
+ * sa mga puno at bangin, saka nagbabantay mula sa tuktok.
  */
 public class SkyCorpsEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> CABLE_TARGET =
             SynchedEntityData.defineId(SkyCorpsEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Optional<BlockPos>> SWING_ANCHOR =
+            SynchedEntityData.defineId(SkyCorpsEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final int NO_CABLE = -1;
     private static final double CABLE_RANGE = 32;
     private static final double FLIGHT_SPEED = 0.85;
@@ -63,6 +73,8 @@ public class SkyCorpsEntity extends PathfinderMob {
     private int idle = NOT_ENLISTED;
     private float flight;
     private float previousFlight;
+    private float bank;
+    private float previousBank;
 
     public SkyCorpsEntity(EntityType<? extends SkyCorpsEntity> type, Level level) {
         super(type, level);
@@ -80,6 +92,7 @@ public class SkyCorpsEntity extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(CABLE_TARGET, NO_CABLE);
+        builder.define(SWING_ANCHOR, Optional.empty());
     }
 
     /** Kasama sa squad na tinawag para sa isang titan: aalis kapag wala nang tinutugis. */
@@ -88,12 +101,29 @@ public class SkyCorpsEntity extends PathfinderMob {
     }
 
     public boolean isGrappling() {
-        return entityData.get(CABLE_TARGET) != NO_CABLE;
+        return entityData.get(CABLE_TARGET) != NO_CABLE || swingAnchor() != null;
     }
 
     /** Titan na kinakabitan ng cable, o null; gumagana rin sa client para sa pagguhit. */
     public LivingEntity cableTarget() {
-        return isGrappling() && level().getEntity(entityData.get(CABLE_TARGET)) instanceof LivingEntity titan ? titan : null;
+        return entityData.get(CABLE_TARGET) != NO_CABLE && level().getEntity(entityData.get(CABLE_TARGET)) instanceof LivingEntity titan ? titan : null;
+    }
+
+    /** Puno o bangin na kinakabitan ng cable habang naglilibot, o null. */
+    public BlockPos swingAnchor() {
+        return entityData.get(SWING_ANCHOR).orElse(null);
+    }
+
+    /** Dulo ng cable sa mundo, sa titan man o sa puno; null kung walang nakakabit. */
+    public Vec3 cableEnd(float partialTick) {
+        LivingEntity titan = cableTarget();
+        BlockPos anchor = swingAnchor();
+        return titan != null ? Titans.weakPoint(titan, partialTick) : anchor != null ? Vec3.atCenterOf(anchor) : null;
+    }
+
+    /** Hilig ng katawan sa gilid habang lumiliko sa ere, sa degrees; client. */
+    public float bank(float partialTick) {
+        return Mth.lerp(partialTick, previousBank, bank);
     }
 
     /** 0 hanggang 1: pose ng paglipad sa client. */
@@ -106,6 +136,8 @@ public class SkyCorpsEntity extends PathfinderMob {
         super.tick();
         previousFlight = flight;
         flight = Mth.clamp(flight + (isGrappling() ? 0.25F : -0.15F), 0, 1);
+        previousBank = bank;
+        bank = Mth.lerp(0.2F, bank, Mth.clamp(Mth.wrapDegrees(yBodyRot - yBodyRotO) * 4, -40, 40) * flight);
     }
 
     @Override
@@ -119,6 +151,7 @@ public class SkyCorpsEntity extends PathfinderMob {
                 return !Titans.isPrey(getTarget()) && super.canUse();
             }
         });
+        goalSelector.addGoal(4, new SwingGoal());
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
@@ -204,6 +237,12 @@ public class SkyCorpsEntity extends PathfinderMob {
         return SoundEvents.VILLAGER_DEATH;
     }
 
+    private void turn(float yaw) {
+        setYRot(yaw);
+        setYBodyRot(yaw);
+        setYHeadRot(yaw);
+    }
+
     private final class GrappleGoal extends Goal {
         private int time;
         private int side;
@@ -261,9 +300,7 @@ public class SkyCorpsEntity extends PathfinderMob {
 
             Vec3 look = (behind ? core : goal).subtract(body);
             float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
-            setYRot(yaw);
-            setYBodyRot(yaw);
-            setYHeadRot(yaw);
+            turn(yaw);
             getLookControl().setLookAt(core);
             level.sendParticles(ParticleTypes.CLOUD, getX(), getY(0.45), getZ(), 1, 0.05, 0.05, 0.05, 0.02); // gas
 
@@ -287,6 +324,217 @@ public class SkyCorpsEntity extends PathfinderMob {
         public void stop() {
             entityData.set(CABLE_TARGET, NO_CABLE);
             reload = RELOAD_TICKS;
+        }
+    }
+
+    /** Paglilibot sa ere: sunod-sunod na kabit sa mga puno at bangin, saka dadapo sa tuktok para magbantay. */
+    private final class SwingGoal extends Goal {
+        private static final double RANGE = 28;
+        private static final double NEAREST = 6;
+        private static final int RAYS = 64;
+        private static final int CLEARANCE = 4; // gaano kataas mula sa lupa ang kakabitan
+        private static final int HOP_TICKS = 45;
+        private static final int CLIMB_TICKS = 90;
+        private static final int TOP_SEARCH = 16;
+        private static final double SPEED = 0.72;
+
+        private enum Phase { SWING, CLIMB, WATCH, DONE }
+
+        private Phase phase;
+        private int time;
+        private int hops;
+        private int side;
+        private int rest;
+        private Vec3 pass;
+        private BlockPos top;
+
+        private SwingGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (getTarget() != null || isPassenger() || isLeashed() || --rest > 0) {
+                return false;
+            }
+            rest = reducedTickDelay(30);
+            Vec3 ahead = Vec3.directionFromRotation(0, random.nextFloat() * 360);
+            return hook(ahead, 180);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return phase != Phase.DONE && getTarget() == null && !isPassenger();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            hops = 3 + random.nextInt(4);
+            getNavigation().stop();
+            setDeltaMovement(getDeltaMovement().add(0, 0.55, 0));
+        }
+
+        @Override
+        public void tick() {
+            time++;
+            switch (phase) {
+                case SWING -> swing();
+                case CLIMB -> climb();
+                case WATCH -> {
+                    if (time % 45 == 0) { // tumatanaw sa iba't ibang direksyon
+                        Vec3 far = getEyePosition().add(Vec3.directionFromRotation(10, getYRot() + 60 + random.nextInt(120)).scale(20));
+                        getLookControl().setLookAt(far.x, far.y, far.z);
+                    }
+                    if (time > 140) {
+                        phase = Phase.DONE;
+                    }
+                }
+                case DONE -> {
+                }
+            }
+        }
+
+        @Override
+        public void stop() {
+            entityData.set(SWING_ANCHOR, Optional.empty());
+            rest = reducedTickDelay(60 + random.nextInt(140));
+        }
+
+        private void swing() {
+            Vec3 body = getBoundingBox().getCenter();
+            Vec3 wanted = pass.subtract(body);
+            if (wanted.length() < 2.2 || time > HOP_TICKS || horizontalCollision && time > 12) {
+                Vec3 ahead = getDeltaMovement().multiply(1, 0, 1);
+                if (horizontalCollision) { // sisipa mula sa pader
+                    ahead = body.subtract(Vec3.atCenterOf(swingAnchor())).multiply(1, 0, 1);
+                    setDeltaMovement(ahead.normalize().scale(0.4).add(0, 0.5, 0));
+                }
+                if (--hops <= 0 || !hook(ahead, 80) && !hook(ahead, 180)) {
+                    land();
+                }
+                return;
+            }
+            // Bumabagsak muna saka hinahatak pataas, parang palawit.
+            double sag = Math.cos(Math.min(1, time / 18.0) * Math.PI) * -0.22;
+            fly(wanted.normalize().scale(Math.min(SPEED, 0.3 + time * 0.05)).add(0, sag, 0), 0.22);
+        }
+
+        private void climb() {
+            Vec3 body = getBoundingBox().getCenter();
+            Vec3 peak = Vec3.atBottomCenterOf(top).add(0, getBbHeight() / 2, 0);
+            Vec3 flat = peak.subtract(body).multiply(1, 0, 1);
+            if (onGround() && getY() >= top.getY() - 0.6) {
+                entityData.set(SWING_ANCHOR, Optional.empty());
+                setDeltaMovement(Vec3.ZERO);
+                phase = Phase.WATCH;
+                time = 0;
+                return;
+            }
+            if (time > CLIMB_TICKS) { // may nakaharang: bibitaw na lang
+                phase = Phase.DONE;
+                return;
+            }
+            boolean over = flat.length() < 0.8;
+            boolean below = getY() < top.getY() + (over ? -0.05 : 0.4);
+            Vec3 across = flat.length() < 0.15 ? Vec3.ZERO : flat.normalize().scale(Math.min(0.4, flat.length() * 0.3));
+            if (below && flat.length() < 3) {
+                across = across.scale(horizontalCollision || verticalCollision ? -0.6 : 0); // paakyat muna sa labas ng dahon
+            }
+            fly(across.add(0, below ? 0.5 : over ? -0.3 : 0.02, 0), 0.3);
+        }
+
+        private void fly(Vec3 wanted, double grip) {
+            setDeltaMovement(getDeltaMovement().lerp(wanted, grip));
+            resetFallDistance();
+            needsSync = true;
+            Vec3 motion = getDeltaMovement();
+            if (motion.horizontalDistance() > 0.1) {
+                turn(Mth.approachDegrees(getYRot(), (float) Math.toDegrees(Math.atan2(-motion.x, motion.z)), 18));
+            }
+            if (level() instanceof ServerLevel level && time % 2 == 0) {
+                level.sendParticles(ParticleTypes.CLOUD, getX(), getY(0.45), getZ(), 1, 0.05, 0.05, 0.05, 0.02); // gas
+            }
+        }
+
+        /** Hahanap ng mataas na kakabitan sa loob ng spread (degrees) mula sa ahead; mas gusto ang malayo at nasa unahan. */
+        private boolean hook(Vec3 ahead, float spread) {
+            Vec3 eye = getEyePosition();
+            float yaw = (float) Math.toDegrees(Math.atan2(-ahead.x, ahead.z));
+            BlockHitResult best = null;
+            double bestScore = 0;
+            for (int i = 0; i < RAYS; i++) {
+                float turn = (random.nextFloat() * 2 - 1) * spread;
+                Vec3 way = Vec3.directionFromRotation(12 - random.nextFloat() * 47, yaw + turn);
+                Vec3 end = eye.add(way.scale(RANGE));
+                if (!level().hasChunkAt(BlockPos.containing(end)) || !level().hasChunkAt(BlockPos.containing(eye.lerp(end, 0.5)))) {
+                    continue;
+                }
+                BlockHitResult hit = level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, SkyCorpsEntity.this));
+                double distance = hit.getLocation().distanceTo(eye);
+                double score = distance * (1 - Math.abs(turn) / 400);
+                if (hit.getType() == HitResult.Type.BLOCK && distance >= NEAREST && score > bestScore && isHigh(hit)) {
+                    best = hit;
+                    bestScore = score;
+                }
+            }
+            if (best == null) {
+                return false;
+            }
+            side = side == 1 ? -1 : 1; // salitan ang gilid para paliko-liko sa mga puno
+            Vec3 along = best.getLocation().subtract(eye).multiply(1, 0, 1).normalize();
+            Vec3 beside = best.getLocation().add(along.cross(new Vec3(0, 1, 0)).scale(side * 2.4)).add(0, -0.8, 0);
+            pass = level().noCollision(getBoundingBox().move(beside.subtract(getBoundingBox().getCenter()))) ? beside
+                    : best.getLocation().add(Vec3.atLowerCornerOf(best.getDirection().getUnitVec3i()).scale(1.6));
+            entityData.set(SWING_ANCHOR, Optional.of(best.getBlockPos()));
+            phase = Phase.SWING;
+            time = 0;
+            playSound(SoundEvents.CROSSBOW_SHOOT, 0.7F, 1.4F);
+            return true;
+        }
+
+        /** Gilid ng puno o bangin: bangin ang nasa harap nito, hindi lupa. */
+        private boolean isHigh(BlockHitResult hit) {
+            if (hit.getDirection() == Direction.UP || !level().getFluidState(hit.getBlockPos()).isEmpty()
+                    || level().getBlockState(hit.getBlockPos()).is(Blocks.BARRIER)) {
+                return false;
+            }
+            BlockPos front = hit.getDirection() == Direction.DOWN ? hit.getBlockPos().below() : hit.getBlockPos().relative(hit.getDirection());
+            for (int down = 0; down <= CLEARANCE; down++) {
+                if (!level().getBlockState(front.below(down)).getCollisionShape(level(), front.below(down)).isEmpty()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /** Sa tuktok ng huling kinabitan dadapo kung may espasyo. */
+        private void land() {
+            BlockPos anchor = swingAnchor();
+            phase = Phase.DONE;
+            for (int up = 1; up <= TOP_SEARCH; up++) {
+                BlockPos pos = anchor.above(up);
+                if (level().getBlockState(pos).getCollisionShape(level(), pos).isEmpty()
+                        && level().getBlockState(pos.above()).getCollisionShape(level(), pos.above()).isEmpty()
+                        && !level().getBlockState(pos.below()).getCollisionShape(level(), pos.below()).isEmpty()) {
+                    boolean open = level().canSeeSky(pos);
+                    if (open || phase == Phase.DONE) { // ang puwang sa loob ng mga dahon ay kapag wala nang iba
+                        top = pos;
+                        phase = Phase.CLIMB;
+                    }
+                    if (open) {
+                        break;
+                    }
+                }
+            }
+            if (phase == Phase.CLIMB) {
+                time = 0;
+                entityData.set(SWING_ANCHOR, Optional.of(top.below()));
+            }
         }
     }
 }

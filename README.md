@@ -158,9 +158,10 @@ Output lands in `build/libs/`.
 - Itinataas nito ang paa bago tumadyak (9 damage, 6 blocks). Hindi tinatamaan ang nasa ere.
 - Isang **Titan Core** ang nahuhulog kapag player ang pumatay o tumulong sa huli.
 
-**Sky Corps Soldier** (`sky_corps`): sundalong may Vertical Gear at dalawang blade. 30 HP. Lumalabas nang 2-3 sa kapatagan.
+**Sky Corps Soldier** (`sky_corps`): sundalong may Vertical Gear at dalawang blade. 30 HP. Lumalabas nang 2-3 sa kapatagan, kagubatan, taiga at windswept hills.
 
 - Titan lang ang tinutugis: kakabit ng cable, iikot sa likod, at hihiwa sa core. Gaganti sa iba kapag inatake.
+- Kapag walang titan, mahilig silang lumipad: kakabit ng cable sa mga puno at bangin (hanggang 28 blocks), magpapalipat-lipat nang 3-6 beses, saka dadapo sa tuktok para magbantay. Iiwan agad ito kapag may titan o umatake sa kanila.
 - Tinutugis din ang player na nag-titan (Shifter Ring), at batok ang hinihiwa. Umaalis ang tinawag na squad 20 segundo matapos mawalan ng tinutugis.
 
 **Guild Mage** (`guild_mage`): salamangkerong villager na naka-asul na amerikana. 40 HP. Kaugali ng Shinobi: halimaw lang ang kalaban, at gaganti lang sa player kapag sinaktan.

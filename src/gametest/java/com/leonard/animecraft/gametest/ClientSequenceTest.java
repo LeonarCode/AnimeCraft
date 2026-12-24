@@ -39,6 +39,7 @@ public class ClientSequenceTest implements FabricClientGameTest {
             new Part("shinobi", ShinobiClientTest::play),
             new Part("monster", MonsterClientTest::play),
             new Part("titan", TitanClientTest::play),
+            new Part("corps", SkyCorpsFlightClientTest::play),
             new Part("shift", TitanShiftClientTest::play),
             new Part("guild", GuildClientTest::play),
             new Part("amulet", AmuletClientTest::play),

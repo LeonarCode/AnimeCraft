@@ -183,6 +183,10 @@ public class TitanGameTest {
                 .applyModifier(EnvironmentAttributes.NATURAL_MOB_SPAWNS, MobSpawnSettings.EMPTY);
         helper.assertTrue(contains(plains, MobCategory.MONSTER, ModEntityTypes.STONEHIDE_TITAN), "titan in plains");
         helper.assertTrue(contains(plains, MobCategory.CREATURE, ModEntityTypes.SKY_CORPS), "soldier in plains");
+        for (var biome : java.util.List.of(Biomes.FOREST, Biomes.WINDSWEPT_HILLS)) { // may mga puno at bangin na malilipad
+            var spawns = biomes.getOrThrow(biome).value().getAttributes().applyModifier(EnvironmentAttributes.NATURAL_MOB_SPAWNS, MobSpawnSettings.EMPTY);
+            helper.assertTrue(contains(spawns, MobCategory.CREATURE, ModEntityTypes.SKY_CORPS), "soldier in " + biome);
+        }
         helper.succeed();
     }
 

@@ -384,7 +384,8 @@ public final class ModEntityTypes {
         BiomeModifications.addSpawn(zombieBiomes, MobCategory.MONSTER, STONEHIDE_TITAN, 5, 1, 1);
         BiomeModifications.addSpawn(zombieBiomes, MobCategory.MONSTER, PALE_EMPRESS, 4, 1, 1);
         BiomeModifications.addSpawn(zombieBiomes.and(BiomeSelectors.tag(BiomeTags.IS_FOREST)), MobCategory.MONSTER, TENROOT, 2, 1, 1);
-        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS, Biomes.MEADOW, Biomes.SAVANNA),
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS, Biomes.MEADOW, Biomes.SAVANNA,
+                        Biomes.FOREST, Biomes.BIRCH_FOREST, Biomes.OLD_GROWTH_BIRCH_FOREST, Biomes.TAIGA, Biomes.WINDSWEPT_HILLS, Biomes.WINDSWEPT_FOREST),
                 MobCategory.CREATURE, SKY_CORPS, 3, 2, 3);
         // Mga dragon: tig-iisa, at nakasalalay sa elemento ang tirahan.
         BiomeModifications.addSpawn(BiomeSelectors.tag(BiomeTags.IS_BADLANDS).or(BiomeSelectors.includeByKey(Biomes.SAVANNA, Biomes.DESERT)),
