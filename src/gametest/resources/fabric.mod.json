@@ -16,6 +16,7 @@
       "com.leonard.animecraft.gametest.KiGameTest",
       "com.leonard.animecraft.gametest.ShinobiGameTest",
       "com.leonard.animecraft.gametest.MonsterGameTest",
+      "com.leonard.animecraft.gametest.SlimeGameTest",
       "com.leonard.animecraft.gametest.TitanGameTest",
       "com.leonard.animecraft.gametest.TitanShiftGameTest",
       "com.leonard.animecraft.gametest.GuildGameTest",

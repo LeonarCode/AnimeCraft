@@ -233,7 +233,7 @@ public class MagicSpellEntity extends Entity {
         }
     }
 
-    private static void launch(LivingEntity victim, Vec3 push) {
+    static void launch(LivingEntity victim, Vec3 push) {
         victim.push(push.x, push.y, push.z);
         victim.needsSync = true;
         victim.syncVelocity = true; // para makarating din sa mismong player

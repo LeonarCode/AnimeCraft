@@ -10,6 +10,7 @@ import com.leonard.animecraft.entity.dragon.LightningDragonEntity;
 import com.leonard.animecraft.entity.dragon.WaterDragonEntity;
 import com.leonard.animecraft.entity.dragon.WindDragonEntity;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityType;
 import net.minecraft.core.Registry;
@@ -25,6 +26,11 @@ import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.Heightmap;
+
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Predicate;
 
 public final class ModEntityTypes {
     public static final ResourceKey<EntityType<?>> KUNAI_ID = create("kunai");
@@ -356,6 +362,25 @@ public final class ModEntityTypes {
                     .noSummon()
     );
 
+    /** Slime ng bawat elemento; kasukat ng vanilla slime. */
+    public static final Map<MagicElement, EntityType<ElementalSlimeEntity>> SLIMES = new EnumMap<>(MagicElement.class);
+
+    static {
+        for (MagicElement element : MagicElement.values()) {
+            EntityType.Builder<ElementalSlimeEntity> builder = FabricEntityType.Builder.<ElementalSlimeEntity>createMob(
+                            (type, level) -> new ElementalSlimeEntity(type, level, element), MobCategory.MONSTER,
+                            mob -> mob.defaultAttributes(() -> ElementalSlimeEntity.createAttributes(element))
+                                    .spawnPlacement(SpawnPlacementTypes.ON_GROUND,
+                                            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkSurfaceMonstersSpawnRules))
+                    .sized(0.52f, 0.52f)
+                    .eyeHeight(0.325f)
+                    .spawnDimensionsScale(4)
+                    .clientTrackingRange(10);
+            SLIMES.put(element, register(create(element.name().toLowerCase(Locale.ROOT) + "_slime"),
+                    element == MagicElement.FIRE ? builder.fireImmune() : builder));
+        }
+    }
+
     private ModEntityTypes() {
     }
 
@@ -366,6 +391,10 @@ public final class ModEntityTypes {
     private static <T extends Entity> EntityType<T> register(ResourceKey<EntityType<?>> key, EntityType.Builder<T> builder) {
         EntityType<T> type = builder.build(key);
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, type);
+    }
+
+    private static void addSlime(MagicElement element, Predicate<BiomeSelectionContext> biomes) {
+        BiomeModifications.addSpawn(biomes, MobCategory.MONSTER, SLIMES.get(element), 20, 1, 2);
     }
 
     public static void initialize() {
@@ -399,6 +428,17 @@ public final class ModEntityTypes {
                 MobCategory.CREATURE, ICE_DRAGON, 1, 1, 1);
         BiomeModifications.addSpawn(BiomeSelectors.includeByKey(Biomes.WINDSWEPT_SAVANNA, Biomes.SAVANNA_PLATEAU, Biomes.STONY_PEAKS, Biomes.JAGGED_PEAKS),
                 MobCategory.CREATURE, LIGHTNING_DRAGON, 1, 1, 1);
+        // Mga elemental slime: sa dilim, at mas bihira kaysa zombie (95).
+        addSlime(MagicElement.FIRE, BiomeSelectors.tag(BiomeTags.IS_BADLANDS)
+                .or(BiomeSelectors.includeByKey(Biomes.DESERT, Biomes.SAVANNA, Biomes.SAVANNA_PLATEAU)));
+        addSlime(MagicElement.ICE, BiomeSelectors.includeByKey(Biomes.SNOWY_PLAINS, Biomes.ICE_SPIKES, Biomes.SNOWY_TAIGA,
+                Biomes.SNOWY_SLOPES, Biomes.FROZEN_PEAKS, Biomes.GROVE));
+        addSlime(MagicElement.WIND, BiomeSelectors.includeByKey(Biomes.WINDSWEPT_HILLS, Biomes.WINDSWEPT_GRAVELLY_HILLS,
+                Biomes.WINDSWEPT_FOREST, Biomes.MEADOW));
+        addSlime(MagicElement.WATER, BiomeSelectors.includeByKey(Biomes.SWAMP, Biomes.MANGROVE_SWAMP, Biomes.BEACH, Biomes.RIVER));
+        addSlime(MagicElement.EARTH, BiomeSelectors.includeByKey(Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS, Biomes.FOREST,
+                Biomes.FLOWER_FOREST, Biomes.BIRCH_FOREST, Biomes.OLD_GROWTH_BIRCH_FOREST, Biomes.DARK_FOREST));
+        addSlime(MagicElement.LIGHTNING, BiomeSelectors.includeByKey(Biomes.STONY_PEAKS, Biomes.JAGGED_PEAKS));
         // Pag-reference lang sa class na ito, nagre-run na ang static fields sa itaas.
     }
 }

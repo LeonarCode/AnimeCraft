@@ -27,8 +27,11 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 public final class ModItems {
@@ -88,6 +91,11 @@ public final class ModItems {
             register("ice_dragon_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntityTypes.ICE_DRAGON));
     public static final Item LIGHTNING_DRAGON_SPAWN_EGG =
             register("lightning_dragon_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntityTypes.LIGHTNING_DRAGON));
+    public static final Map<MagicElement, Item> SLIME_SPAWN_EGGS = perElement("_slime_spawn_egg",
+            (element, name) -> register(name, SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntityTypes.SLIMES.get(element))));
+    /** Hulog ng maliliit na elemental slime; kapalit ng mamahaling sangkap ng amulet. */
+    public static final Map<MagicElement, Item> JELLIES = perElement("_jelly",
+            (element, name) -> register(name, Item::new, new Item.Properties()));
     public static final Item DEMON_HORN = register("demon_horn", Item::new, new Item.Properties());
     public static final Item TITAN_CORE = register("titan_core", Item::new, new Item.Properties());
     public static final Item MASK_SHARD = register("mask_shard", Item::new, new Item.Properties());
@@ -138,6 +146,13 @@ public final class ModItems {
         return register(element.name().toLowerCase(Locale.ROOT) + "_amulet", properties -> new AmuletItem(element, properties),
                 new Item.Properties().stacksTo(1));
     }
+    private static Map<MagicElement, Item> perElement(String suffix, BiFunction<MagicElement, String, Item> factory) {
+        Map<MagicElement, Item> items = new EnumMap<>(MagicElement.class);
+        for (MagicElement element : MagicElement.values()) {
+            items.put(element, factory.apply(element, element.name().toLowerCase(Locale.ROOT) + suffix));
+        }
+        return items;
+    }
     private static ResourceKey<Item> keyOf(String name) {
         return ResourceKey.create(Registries.ITEM, Animecraft.id(name));
     }
@@ -162,6 +177,7 @@ public final class ModItems {
             tab.accept(EARTH_DRAGON_SPAWN_EGG);
             tab.accept(ICE_DRAGON_SPAWN_EGG);
             tab.accept(LIGHTNING_DRAGON_SPAWN_EGG);
+            SLIME_SPAWN_EGGS.values().forEach(tab::accept);
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
                 .register(tab -> {
@@ -187,6 +203,8 @@ public final class ModItems {
                     tab.accept(EARTH_DRAGON_SPAWN_EGG);
                     tab.accept(ICE_DRAGON_SPAWN_EGG);
                     tab.accept(LIGHTNING_DRAGON_SPAWN_EGG);
+                    SLIME_SPAWN_EGGS.values().forEach(tab::accept);
+                    JELLIES.values().forEach(tab::accept);
                     tab.accept(DEMON_HORN);
                     tab.accept(MASK_SHARD);
                     tab.accept(TITAN_CORE);

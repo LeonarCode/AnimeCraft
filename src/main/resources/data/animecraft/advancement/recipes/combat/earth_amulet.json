@@ -5,7 +5,10 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:emerald"
+            "items": [
+              "minecraft:emerald",
+              "animecraft:earth_jelly"
+            ]
           }
         ]
       },

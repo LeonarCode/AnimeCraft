@@ -5,7 +5,10 @@
     "S": "minecraft:string",
     "G": "minecraft:gold_ingot",
     "L": "minecraft:lapis_lazuli",
-    "E": "minecraft:breeze_rod"
+    "E": [
+      "minecraft:breeze_rod",
+      "animecraft:wind_jelly"
+    ]
   },
   "pattern": [
     "SGS",

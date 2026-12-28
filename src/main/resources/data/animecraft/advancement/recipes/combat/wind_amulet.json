@@ -5,7 +5,10 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:breeze_rod"
+            "items": [
+              "minecraft:breeze_rod",
+              "animecraft:wind_jelly"
+            ]
           }
         ]
       },

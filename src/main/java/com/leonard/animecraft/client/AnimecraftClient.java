@@ -29,6 +29,7 @@ import com.leonard.animecraft.client.guild.GuildMageModel;
 import com.leonard.animecraft.client.guild.GuildMageRenderer;
 import com.leonard.animecraft.client.guild.MagicSpellRenderer;
 import com.leonard.animecraft.client.guild.MagicVfx;
+import com.leonard.animecraft.client.monster.ElementalSlimeRenderer;
 import com.leonard.animecraft.client.monster.MaskWraithModel;
 import com.leonard.animecraft.client.monster.MaskWraithRenderer;
 import com.leonard.animecraft.client.monster.NightDemonModel;
@@ -100,6 +101,7 @@ public class AnimecraftClient implements ClientModInitializer {
         EntityRenderers.register(ModEntityTypes.PALE_EMPRESS, PaleEmpressRenderer::new);
         EntityRenderers.register(ModEntityTypes.BLACK_ROD, BlackRodRenderer::new);
 
+        ElementalSlimeRenderer.initialize();
         DragonRenderer.initialize();
         DragonInput.initialize();
         TenrootRenderer.initialize();

@@ -126,6 +126,7 @@ Output lands in `build/libs/`.
 - [x] Tenroot and the Ascended Pale Empress
 - [x] Titan shifting
 - [x] Elemental amulets
+- [x] Six elemental slimes
 - [ ] Replace placeholder textures with real pixel art
 
 ## Notes
@@ -215,9 +216,24 @@ Anim na dragon, magkakaiba ang katawan. **Neutral** silang lahat: payapa hanggan
 
 **Guild Mage at dragon**: kapag nakakita ang mage ng ligaw na dragon (32 blocks), tatawagin niya ito at aalukin ng paborito nitong pagkain. Kapag napaamo, nakasakay na agad siya at magkasama silang lalaban. Hindi nila inaagaw ang dragon mo. Kapag namatay ang mage, ligaw ulit ang dragon at puwede mo nang paamuin.
 
+### Elemental slimes
+
+Anim na slime na kagaya ng vanilla: tumatalon, may tatlong laki, at nahahati sa kapareho nilang elemento. Kalaban silang lahat. Lumalabas sa ibabaw kapag madilim.
+
+| Slime | Kapag tinamaan ka | Saan |
+|---|---|---|
+| **Fire** (`fire_slime`) | nasusunog ka; hindi ito tinatablan ng apoy | desert, savanna, badlands |
+| **Ice** (`ice_slime`) | bumabagal at nagyeyelo ka | mga lugar na may niyebe |
+| **Wind** (`wind_slime`) | tumatalsik ka; mas mataas ang talon nito | windswept hills, meadow |
+| **Water** (`water_slime`) | natutulak ka; mabilis ito sa tubig | swamp, beach, river |
+| **Earth** (`earth_slime`) | mas masakit; 1.5x ang HP pero mabagal | plains, forest |
+| **Lightning** (`lightning_slime`) | tumatalon ang kidlat sa katabi mo (4 blocks) | stony peaks, jagged peaks |
+
+- Ang maliliit ay hindi nananakit. Slimeball ang hulog nila, at minsan (12%) **elemental jelly** kapag player ang pumatay.
+
 **Vertical Gear**: Titan Core sa gitna, piston sa itaas, lead sa magkabilang gilid, iron ingot sa apat na sulok.
 
-**Elemental Amulets**: 2 string sa itaas na sulok, 3 gold ingot (itaas at magkabilang gilid), lapis lazuli sa ibaba, at ang elemento sa gitna: blaze rod (Fire), blue ice (Ice), breeze rod (Wind), nautilus shell (Water), emerald (Earth), amethyst shard (Lightning).
+**Elemental Amulets**: 2 string sa itaas na sulok, 3 gold ingot (itaas at magkabilang gilid), lapis lazuli sa ibaba, at ang elemento sa gitna: blaze rod (Fire), blue ice (Ice), breeze rod (Wind), nautilus shell (Water), emerald (Earth), amethyst shard (Lightning). Puwede ring kapalit ng elemento ang jelly mula sa kaparehong elemental slime.
 
 **Shifter Ring**: Titan Core sa itaas na gitna, at gold ingot sa kaliwa, kanan at ibaba ng bakanteng gitna.
 
