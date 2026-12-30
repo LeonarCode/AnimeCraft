@@ -91,6 +91,39 @@ final class TenrootClientTest {
             context.waitTicks(i == 0 ? 25 : 7);
             context.takeScreenshot("tenroot_z_3fight_" + (char) ('a' + i));
         }
+        clear(context, world);
+        enderDragon(context, world);
+    }
+
+    /** Totoong lumilipad na Ender Dragon: siya ang kusang hahabol, at tatablan ito ng mga atake niya. */
+    private static void enderDragon(ClientGameTestContext context, TestSingleplayerContext world) {
+        run(world, "tp @a 30 -45 -30 45 0");
+        run(world, "summon animecraft:pale_empress 0 -50 0");
+        run(world, "summon ender_dragon 20 -45 20 {DragonPhase:0}");
+        context.waitTicks(3);
+        server(world, player -> find(player, ModEntityTypes.PALE_EMPRESS).ascend((ServerLevel) player.level()));
+        float health = 200;
+        int ticks = 0;
+        while (health > 1 && ticks < 3000) { // 1 = bumabagsak na (DYING); 999 = nawala, hindi natalo
+            context.waitTicks(20);
+            ticks += 20;
+            health = world.getServer().computeOnServer(server -> {
+                var dragons = server.overworld().getEntities(EntityTypes.ENDER_DRAGON, dragon -> true);
+                return dragons.isEmpty() ? 999F : dragons.getFirst().getHealth();
+            });
+            if (ticks % 100 == 0 && ticks <= 600) {
+                context.takeScreenshot("tenroot_z_4ender_" + ticks);
+            }
+        }
+        float left = world.getServer().computeOnServer(server -> {
+            var empresses = server.overworld().getEntities(ModEntityTypes.PALE_EMPRESS, Mob::isAlive);
+            return empresses.isEmpty() ? 0F : empresses.getFirst().getHealth();
+        });
+        org.slf4j.LoggerFactory.getLogger("tenroot").info("ENDER DRAGON health {} after {} ticks, empress health {}", health, ticks, left);
+        if (health > 1 || left <= 0) {
+            throw new AssertionError("the empress must beat the ender dragon: dragon " + health + ", empress " + left);
+        }
+        clear(context, world);
     }
 
     private static <T extends Mob> T find(ServerPlayer player, EntityType<T> type) {

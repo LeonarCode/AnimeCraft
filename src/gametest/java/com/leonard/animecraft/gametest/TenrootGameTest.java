@@ -34,6 +34,10 @@ public class TenrootGameTest {
 
     /** Mahabang saradong kahon na may taas para sa puno. */
     private static void arena(GameTestHelper helper) {
+        arena(helper, Blocks.STONE);
+    }
+
+    private static void arena(GameTestHelper helper, net.minecraft.world.level.block.Block shell) {
         for (int x = -8; x <= FAR + 4; x += 4) {
             for (int z = -8; z <= 12; z += 4) {
                 BlockPos pos = helper.absolutePos(new BlockPos(x, 1, z));
@@ -43,7 +47,7 @@ public class TenrootGameTest {
         for (BlockPos pos : BlockPos.betweenClosed(-8, 1, -8, FAR, 28, 12)) {
             boolean edge = pos.getX() == -8 || pos.getX() == FAR || pos.getZ() == -8 || pos.getZ() == 12
                     || pos.getY() == 1 || pos.getY() == 28;
-            helper.setBlock(pos, edge ? Blocks.STONE : Blocks.AIR);
+            helper.setBlock(pos, edge ? shell : Blocks.AIR);
         }
     }
 
@@ -214,6 +218,42 @@ public class TenrootGameTest {
             helper.assertTrue(empress.isAlive(), "the empress lost; warden health " + warden.getHealth());
             helper.assertFalse(warden.isAlive(), "warden health " + warden.getHealth() + ", empress health " + empress.getHealth());
             org.slf4j.LoggerFactory.getLogger("tenroot").info("WARDEN down after {} ticks, empress health {}", time[0], empress.getHealth());
+            empress.discard();
+        });
+    }
+
+    @GameTest(maxTicks = 3000, padding = 24)
+    public void ascendedEmpressBeatsAWither(GameTestHelper helper) {
+        duel(helper, EntityTypes.WITHER);
+    }
+
+    @GameTest(maxTicks = 3000, padding = 24)
+    public void ascendedEmpressBeatsAFireDragon(GameTestHelper helper) {
+        duel(helper, ModEntityTypes.FIRE_DRAGON);
+    }
+
+    @GameTest(maxTicks = 3000, padding = 24)
+    public void ascendedEmpressBeatsAnEarthDragon(GameTestHelper helper) {
+        duel(helper, ModEntityTypes.EARTH_DRAGON);
+    }
+
+    /** Siya ang kusang naghahanap; bedrock ang kahon dahil naninira ng blocks ang Wither. */
+    private static void duel(GameTestHelper helper, EntityType<? extends Mob> type) {
+        arena(helper, Blocks.BEDROCK);
+        PaleEmpressEntity empress = spawn(helper, ModEntityTypes.PALE_EMPRESS, 2);
+        Mob rival = spawn(helper, type, 14);
+        empress.ascend(helper.getLevel());
+        int[] time = {0};
+        boolean[] chosen = {false};
+        helper.onEachTick(() -> {
+            time[0]++;
+            chosen[0] |= empress.getTarget() == rival && (rival.getTarget() == null || time[0] < 40);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(empress.isAlive(), "the empress lost; rival health " + rival.getHealth());
+            helper.assertFalse(rival.isAlive(), "rival health " + rival.getHealth() + ", empress health " + empress.getHealth());
+            helper.assertTrue(chosen[0], "she must pick the fight herself");
+            org.slf4j.LoggerFactory.getLogger("tenroot").info("{} down after {} ticks, empress health {}", type, time[0], empress.getHealth());
             empress.discard();
         });
     }

@@ -183,7 +183,7 @@ Output lands in `build/libs/`.
 
 **Ascended Pale Empress**: ang Empress na nakakain ng bunga. 500 HP, gumagaling ng 2 HP bawat segundo, may ikatlong mata, at dumidilim ang langit.
 
-- Tigsasampung bugso ng tatluhang tungkod, mas masakit na buhok, at itim na bola (hanggang 28 damage, 6 blocks). Kusa niyang hinahabol ang warden at kaya itong patayin.
+- Tigsasampung bugso ng tatluhang tungkod, mas masakit na buhok, at itim na bola (hanggang 28 damage, 6 blocks). Kusa niyang hinahabol at kayang patayin ang warden, Wither, Ender Dragon at mga elemental dragon (pati ang napaamo na).
 - Para mapigilan: patayin ang Empress habang gumagapos (makakawala ang Tenroot), o putulin ang puno (150 HP na lang) bago maubos ang bunga.
 
 ### Elemental dragons

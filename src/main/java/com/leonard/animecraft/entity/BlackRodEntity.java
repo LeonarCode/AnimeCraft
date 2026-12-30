@@ -78,13 +78,13 @@ public class BlackRodEntity extends Projectile {
     @Override
     protected void onHitEntity(EntityHitResult hit) {
         super.onHitEntity(hit);
-        if (level() instanceof ServerLevel level && hit.getEntity() instanceof LivingEntity victim) {
+        if (level() instanceof ServerLevel level && PaleEmpressEntity.whole(hit.getEntity()) instanceof LivingEntity victim) {
             LivingEntity owner = getOwner() instanceof LivingEntity living ? living : null;
             boolean ascended = owner instanceof PaleEmpressEntity empress && empress.isAscended();
             if (ascended) { // bawat tungkod sa ulan ay tumatama
                 ((DamageCooldownAccessor) victim).animecraft$setDamageCooldown(0);
             }
-            if (victim.hurtServer(level, damageSources().mobProjectile(this, owner), ascended ? DAMAGE * 1.8F : DAMAGE)) {
+            if (PaleEmpressEntity.wound(level, victim, damageSources().mobProjectile(this, owner), ascended ? DAMAGE * 1.8F : DAMAGE)) {
                 victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1), owner);
                 victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0), owner);
             }

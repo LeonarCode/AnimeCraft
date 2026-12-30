@@ -415,7 +415,7 @@ public class TenrootEntity extends Monster {
 
     static boolean strike(ServerLevel level, LivingEntity attacker, LivingEntity victim, float damage) {
         ((DamageCooldownAccessor) victim).animecraft$setDamageCooldown(0);
-        return victim.hurtServer(level, attacker.damageSources().mobAttack(attacker), damage);
+        return PaleEmpressEntity.wound(level, victim, attacker.damageSources().mobAttack(attacker), damage);
     }
 
     // --- Save, boss bar at tunog ---

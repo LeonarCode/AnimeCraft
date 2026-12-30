@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
@@ -93,7 +94,7 @@ public class RootBombEntity extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        return super.canHitEntity(entity) && getOwner() instanceof LivingEntity owner && entity instanceof LivingEntity living
+        return super.canHitEntity(entity) && getOwner() instanceof LivingEntity owner && PaleEmpressEntity.whole(entity) instanceof LivingEntity living
                 && TenrootEntity.isPrey(owner, living);
     }
 
@@ -112,7 +113,8 @@ public class RootBombEntity extends Projectile {
                 entity -> TenrootEntity.isPrey(owner, entity) && entity.hasLineOfSight(this))) { // ligtas ang nasa likod ng pader
             Vec3 away = victim.getBoundingBox().getCenter().subtract(position());
             double reach = Math.max(0, away.length() - victim.getBbWidth() / 2) / radius();
-            if (reach <= 1 && TenrootEntity.strike(level, owner, victim, (float) (damage * (1 - reach * 0.6)))) {
+            if (reach <= 1 && TenrootEntity.strike(level, owner, victim, (float) (damage * (1 - reach * 0.6)))
+                    && !(victim instanceof EnderDragon)) { // masyadong mabigat para tumilapon
                 Vec3 push = away.multiply(1, 0, 1).normalize().scale(1.2 * (1 - reach * 0.5));
                 victim.setDeltaMovement(push.x, 0.6, push.z);
                 victim.needsSync = true;

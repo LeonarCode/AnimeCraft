@@ -1,5 +1,6 @@
 package com.leonard.animecraft.entity;
 
+import com.leonard.animecraft.entity.dragon.ElementalDragonEntity;
 import com.leonard.animecraft.mixin.DamageCooldownAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -16,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,6 +26,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
@@ -68,6 +73,7 @@ public class PaleEmpressEntity extends Monster {
     private static final float BREAK_FREE_DAMAGE = 6;
     private static final double ORBIT = 6;
     private static final double HEIGHT = 3.5;
+    private static final double DRAGON_SIGHT = 100; // malawak ang ikot ng Ender Dragon
 
     private final ServerBossEvent bossBar = new ServerBossEvent(getUUID(), getDisplayName(),
             BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
@@ -224,7 +230,7 @@ public class PaleEmpressEntity extends Monster {
                 if (target != null && --cooldown <= 0 && getSensing().hasLineOfSight(target)) {
                     if (isAscended() && random.nextInt(3) == 0) {
                         startOrb();
-                    } else if (distanceTo(target) < HAIR_RANGE - 1 && random.nextInt(5) < 2) {
+                    } else if (!(target instanceof EnderDragon) && distanceTo(target) < HAIR_RANGE - 1 && random.nextInt(5) < 2) {
                         startHair(target);
                     } else {
                         startRods();
@@ -332,7 +338,16 @@ public class PaleEmpressEntity extends Monster {
 
     /** Pula na ang boss bar at dumidilim ang langit. */
     private void showPower() {
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Warden.class, true)); // may katapat na siya
+        // May mga katapat na siya.
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Warden.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, WitherBoss.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, ElementalDragonEntity.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, EnderDragon.class, true) {
+            @Override
+            protected double getFollowDistance() {
+                return DRAGON_SIGHT;
+            }
+        });
         bossBar.setName(getDisplayName());
         bossBar.setColor(BossEvent.BossBarColor.RED);
         bossBar.setDarkenScreen(true);
@@ -370,7 +385,8 @@ public class PaleEmpressEntity extends Monster {
                 orbitDirection = -orbitDirection;
             }
             orbit += 0.03 * orbitDirection;
-            goal = target.position().add(Math.cos(orbit) * ORBIT, HEIGHT + Math.sin(tickCount * 0.07) * 0.6, Math.sin(orbit) * ORBIT);
+            double wide = ORBIT + Math.max(0, target.getBbWidth() / 2 - 1); // labas sa katawan at pakpak ng malalaki
+            goal = target.position().add(Math.cos(orbit) * wide, HEIGHT + Math.sin(tickCount * 0.07) * 0.6, Math.sin(orbit) * wide);
             face = target.getBoundingBox().getCenter().subtract(getEyePosition());
             getLookControl().setLookAt(target, 60, 60);
         } else {
@@ -421,6 +437,18 @@ public class PaleEmpressEntity extends Monster {
     }
 
     // --- Mga atake ---
+
+    /** Bahagi lang ng katawan ang natatamaan sa Ender Dragon; ibinabalik ang mismong dragon. */
+    static Entity whole(Entity hit) {
+        return hit instanceof EnderDragonPart part ? part.parentMob : hit;
+    }
+
+    /** Player o pagsabog lang ang nakakasakit sa Ender Dragon, kaya pagsabog ang turing sa atake rito. */
+    static boolean wound(ServerLevel level, LivingEntity victim, DamageSource source, float amount) {
+        return victim instanceof EnderDragon dragon
+                ? dragon.hurt(level, dragon.head, dragon.damageSources().explosion(source.getDirectEntity(), source.getEntity()), amount)
+                : victim.hurtServer(level, source, amount);
+    }
 
     private void rods(ServerLevel level, LivingEntity target) {
         if (target == null) {
