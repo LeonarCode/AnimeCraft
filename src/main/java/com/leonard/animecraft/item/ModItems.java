@@ -132,6 +132,8 @@ public final class ModItems {
             register("wind_blade_bomb", properties -> new JutsuItem(Jutsu.RASENSHURIKEN, properties), new Item.Properties().stacksTo(16));
     public static final Item TURTLE_WAVE =
             register("turtle_wave", TurtleWaveItem::new, new Item.Properties().stacksTo(1));
+    public static final Item DUSK_LANCE =
+            register("dusk_lance", DuskLanceItem::new, new Item.Properties().stacksTo(1));
     public static final Item SPIRIT_BOMB =
             register("spirit_bomb", SpiritBombItem::new, new Item.Properties().stacksTo(1));
 
@@ -221,6 +223,7 @@ public final class ModItems {
                     tab.accept(GRAVITY_TOMB);
                     tab.accept(WIND_BLADE_BOMB);
                     tab.accept(TURTLE_WAVE);
+                    tab.accept(DUSK_LANCE);
                     tab.accept(SPIRIT_BOMB);
                 });
     }

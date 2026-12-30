@@ -266,6 +266,7 @@ Hawakan ang item at i-right-click. Iipunin muna sa palad; hindi ito matutuloy ka
 | Item | Takbo |
 |---|---|
 | Turtle Wave (`turtle_wave`) | Hawakan ang right-click para mag-ipon sa tagiliran (puno sa 2s), bitawan para ibuga. Mas matagal na ipon, mas malakas. Humahaba ang sinag hanggang 40 blocks, sumusunod nang dahan-dahan sa tingin, tinatangay ang tinatamaan (hanggang 54 damage), at sumasabog sa dulo. Hindi lalabas kapag pinitik lang. Gumagana sa kabilang kamay ng Twin Fang Kunai. |
+| Dusk Lance (`dusk_lance`) | Hawakan ang right-click: magsasalpukan ang dalawang talim ng kristal at magiging prism (puno sa 1.5s). Bitawan para pumutok ang manipis na lilang laser: 45 damage sa lahat ng nasa linya, 64 blocks, at butas na mga 3 blocks ang lapad. Mas mahina kapag maagang binitawan. Humihinto sa bedrock. 20s cooldown. |
 | Spirit Bomb (`spirit_bomb`) | Hawakan ang right-click nang 5s habang iniipon sa itaas ang enerhiya ng paligid; kusa itong ihahagis sa tinitingnan. Mabagal itong babagsak, babaon sa lupa, saka sasabog (20 blocks ang hukay, 40 blocks ang pinsala). |
 | Divine Repulsion (`divine_repulsion`) | Right-click: iipunin nang 0.6s ang pwersa, saka kakawala ang bilog na alon hanggang 14 blocks. Tinatangay ang bawat maabutan (40 damage, hanggang 113 sa mismong tabi), ibinabalik ang mga palaso at iba pang bala, at nag-iiwan ng mababaw na hukay (hindi natitinag ang obsidian, walang item drops). Ligtas ang mga alaga at clone mo. 8s cooldown. Gumagana sa kabilang kamay ng Twin Fang Kunai. |
 

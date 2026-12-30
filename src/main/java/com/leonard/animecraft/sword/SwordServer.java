@@ -2,6 +2,7 @@ package com.leonard.animecraft.sword;
 
 import com.leonard.animecraft.gear.GearServer;
 import com.leonard.animecraft.item.MoonGodDreamEffects;
+import com.leonard.animecraft.entity.DuskLanceEntity;
 import com.leonard.animecraft.entity.TurtleWaveEntity;
 import com.leonard.animecraft.jutsu.JutsuServer;
 import com.leonard.animecraft.mixin.DamageCooldownAccessor;
@@ -80,7 +81,7 @@ public final class SwordServer {
 
     public static boolean canAct(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator() && !MoonGodDreamEffects.isBound(player)
-                && !JutsuServer.isCasting(player) && !TurtleWaveEntity.isActive(player)
+                && !JutsuServer.isCasting(player) && !TurtleWaveEntity.isActive(player) && !DuskLanceEntity.isActive(player)
                 && MOVES.stream().noneMatch(move -> move.player == player && move.busy());
     }
 

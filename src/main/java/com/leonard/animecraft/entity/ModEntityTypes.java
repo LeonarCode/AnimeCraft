@@ -98,6 +98,18 @@ public final class ModEntityTypes {
                     .updateInterval(1)
     );
 
+    public static final ResourceKey<EntityType<?>> DUSK_LANCE_ID = create("dusk_lance");
+
+    public static final EntityType<DuskLanceEntity> DUSK_LANCE = register(
+            DUSK_LANCE_ID,
+            EntityType.Builder.<DuskLanceEntity>of(DuskLanceEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f)
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+    );
+
     public static final ResourceKey<EntityType<?>> SPIRIT_BOMB_ID = create("spirit_bomb");
 
     public static final EntityType<SpiritBombEntity> SPIRIT_BOMB = register(
