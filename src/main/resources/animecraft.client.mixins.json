@@ -15,6 +15,7 @@
     "MinecraftUseMixin",
     "PlayerTravelMixin",
     "RedMoonMixin",
+    "SecondMoonMixin",
     "ShiftedTitanMixin",
     "SkyDarknessMixin",
     "SusanooAttackMixin",

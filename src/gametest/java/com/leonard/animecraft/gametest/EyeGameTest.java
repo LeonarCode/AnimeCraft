@@ -1,6 +1,9 @@
 package com.leonard.animecraft.gametest;
 
 import com.leonard.animecraft.entity.GravityTombEntity;
+import com.leonard.animecraft.entity.ModEntityTypes;
+import com.leonard.animecraft.entity.PaleEmpressEntity;
+import com.leonard.animecraft.entity.SecondMoon;
 import com.leonard.animecraft.item.ModItems;
 import com.leonard.animecraft.item.ShadowflameEffects;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -10,10 +13,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -136,6 +142,65 @@ public class EyeGameTest {
                 helper.setBlock(pos, Blocks.AIR);
             }
             ShinobiGameTest.finish(helper, player, golem);
+        });
+    }
+
+    @GameTest(maxTicks = 420, padding = 44, skyAccess = true)
+    public void ascendedEmpressBecomesTheSecondMoon(GameTestHelper helper) {
+        ServerPlayer player = caster(helper, ModItems.GRAVITY_TOMB);
+        var overworld = helper.getLevel().getServer().overworld();
+        overworld.removeAttached(SecondMoon.SINCE);
+        for (BlockPos pos : BlockPos.betweenClosed(-3, 1, -3, 11, 1, 17)) {
+            helper.setBlock(pos, Blocks.DEEPSLATE);
+        }
+        PaleEmpressEntity empress = helper.spawnWithNoFreeWill(ModEntityTypes.PALE_EMPRESS, new BlockPos(4, 2, 11));
+        empress.setNoAi(false);
+        empress.ascend(helper.getLevel());
+        Mob golem = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, new BlockPos(8, 2, 11));
+        Vec3 stood = golem.position();
+        double floor = empress.getY();
+        BlockPos core = new BlockPos(4, 1 + GravityTombEntity.GRAND_HEIGHT, 11);
+        helper.runAfterDelay(5, () -> cast(helper, player, center(empress)));
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(empress.getY() > floor + 30, "must be lifted, height " + (empress.getY() - floor));
+            helper.assertTrue(empress.getTarget() == null, "must be helpless");
+            empress.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 50);
+            helper.assertValueEqual(empress.getHealth(), empress.getMaxHealth(), "health while bound");
+            helper.assertFalse(overworld.hasAttached(SecondMoon.SINCE), "no moon before the seal");
+        });
+        helper.runAfterDelay(112, () -> {
+            helper.assertTrue(empress.isRemoved(), "must be sealed");
+            helper.assertTrue(overworld.hasAttached(SecondMoon.SINCE), "the moon must be saved at once");
+            var around = player.getBoundingBox().inflate(12);
+            helper.assertFalse(helper.getLevel().getEntitiesOfClass(ItemEntity.class, around, item -> item.getItem().is(Items.DIAMOND)).isEmpty(), "her drops");
+            helper.assertTrue(player.totalExperience > 0 || !helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, around).isEmpty(), "her experience");
+            helper.assertBlockPresent(Blocks.AIR, core);
+            helper.assertBlockPresent(Blocks.AIR, new BlockPos(4, 1, 11));
+            helper.assertTrue(golem.getMaxHealth() - golem.getHealth() >= 30, "the bystander is crushed too, health " + golem.getHealth());
+            helper.assertTrue(golem.position().multiply(1, 0, 1).distanceTo(stood.multiply(1, 0, 1)) < 3 && golem.getY() <= stood.y + 0.1, "the bystander stays behind, at " + golem.position());
+            helper.assertTrue(player.isAlive(), "the caster lives");
+        });
+        helper.runAfterDelay(345, () -> {
+            helper.assertTrue(helper.getLevel().getEntities(ModEntityTypes.GRAVITY_TOMB, tomb -> tomb.isGrand()).isEmpty(), "the tomb must be gone");
+            overworld.removeAttached(SecondMoon.SINCE);
+            ShinobiGameTest.finish(helper, player, golem);
+        });
+    }
+
+    /** Hindi pa Ascended: karaniwang Gravity Tomb. */
+    @GameTest(maxTicks = 160, padding = 28, skyAccess = true)
+    public void ordinaryEmpressGetsAnOrdinaryTomb(GameTestHelper helper) {
+        ServerPlayer player = caster(helper, ModItems.GRAVITY_TOMB);
+        PaleEmpressEntity empress = helper.spawnWithNoFreeWill(ModEntityTypes.PALE_EMPRESS, new BlockPos(4, 2, 11));
+        helper.runAfterDelay(5, () -> cast(helper, player, center(empress)));
+        helper.runAfterDelay(115, () -> {
+            helper.assertTrue(empress.isAlive() && empress.getHealth() < empress.getMaxHealth(), "hurt but alive, health " + empress.getHealth());
+            BlockPos core = new BlockPos(4, 1 + GravityTombEntity.HEIGHT, 11);
+            helper.assertFalse(helper.getBlockState(core).isAir(), "a moon of real blocks");
+            for (BlockPos pos : BlockPos.betweenClosed(core.offset(-10, -10, -10), core.offset(10, 10, 10))) {
+                helper.setBlock(pos, Blocks.AIR);
+            }
+            ShinobiGameTest.finish(helper, player, empress);
         });
     }
 }

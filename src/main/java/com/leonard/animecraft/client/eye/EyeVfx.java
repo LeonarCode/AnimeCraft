@@ -114,6 +114,8 @@ public final class EyeVfx {
     public static float shake(Entity entity) {
         float time = entity instanceof TechniqueEntity technique ? technique.time(0) : 0;
         return switch (entity) {
+            case GravityTombEntity tomb when tomb.isGrand() && time >= GravityTombEntity.SEAL_TICKS ->
+                    Math.max(1.8F * Mth.clamp(1 - (time - GravityTombEntity.SEAL_TICKS) / 24, 0, 1), 0.45F * (1 - GravityTombEntity.rise(time)));
             case GravityTombEntity ignored -> time < GravityTombEntity.ORB_TICKS ? 0
                     : time < GravityTombEntity.SEAL_TICKS ? 0.35F : 1.3F * Mth.clamp(1 - (time - GravityTombEntity.SEAL_TICKS) / 18, 0, 1);
             case KamuiEntity ignored -> time < KamuiEntity.GONE_TICKS ? 0.12F : 0.5F;

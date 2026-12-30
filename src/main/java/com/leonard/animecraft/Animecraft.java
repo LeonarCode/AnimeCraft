@@ -3,6 +3,7 @@ package com.leonard.animecraft;
 import com.leonard.animecraft.ability.AbilityRegistry;
 import com.leonard.animecraft.ability.PowerStyle;
 import com.leonard.animecraft.entity.ModEntityTypes;
+import com.leonard.animecraft.entity.SecondMoon;
 import com.leonard.animecraft.entity.ShadowCloneEntity;
 import com.leonard.animecraft.gear.GearHands;
 import com.leonard.animecraft.entity.dragon.DragonCommandPayload;
@@ -45,6 +46,7 @@ public class Animecraft implements ModInitializer {
         SwordServer.initialize();
         JutsuServer.initialize();
         MoonGodDreamEffects.initialize();
+        SecondMoon.initialize();
 
         FabricDefaultAttributeRegistry.register(ModEntityTypes.SHADOW_CLONE, ShadowCloneEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(ModEntityTypes.SUSANOO, SusanooEntity.createAttributes());

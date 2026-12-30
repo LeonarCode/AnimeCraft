@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
@@ -91,6 +92,7 @@ public class PaleEmpressEntity extends Monster {
     private int ritualTime;
     private int searchDelay;
     private int orbTime;
+    private int boundAt = -100;
 
     public PaleEmpressEntity(EntityType<? extends PaleEmpressEntity> type, Level level) {
         super(type, level);
@@ -166,6 +168,24 @@ public class PaleEmpressEntity extends Monster {
         playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3, 0.8F);
     }
 
+    /** Hinihigop ng Gravity Tomb: walang magawa at hindi masasaktan. Inuulit bawat tick. */
+    void bind() {
+        boundAt = tickCount;
+    }
+
+    private boolean isBound() {
+        return tickCount - boundAt < 5;
+    }
+
+    /** Nakaselyo na sa buwan: patay siya para sa laro, at sa paanan ng nagselyo ang mga naiwan niya. */
+    void entomb(ServerLevel level, Vec3 spoils, DamageSource source) {
+        boundAt = -100;
+        setPos(spoils);
+        ((DamageCooldownAccessor) this).animecraft$setDamageCooldown(0);
+        hurtServer(level, source, Float.MAX_VALUE);
+        discard();
+    }
+
     /** 0 hanggang 1 habang nag-iipon ng itim na bola. */
     public float orbCharge(float partialTick) {
         return action() == Action.ORB ? Mth.clamp((orbTime + partialTick) / ORB_WINDUP, 0.02F, 1) : 0;
@@ -209,6 +229,13 @@ public class PaleEmpressEntity extends Monster {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         bossBar.setProgress(getHealth() / getMaxHealth());
+        if (isBound()) {
+            setTarget(null);
+            if (action() != Action.NONE) {
+                rest(20);
+            }
+            return;
+        }
         if (isAscended() && tickCount % 10 == 0) {
             heal(1);
         }
@@ -531,6 +558,9 @@ public class PaleEmpressEntity extends Monster {
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (isBound() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
         boolean hurt = super.hurtServer(level, source, amount);
         if (hurt && amount >= BREAK_FREE_DAMAGE * (isAscended() ? 2.5F : 1) && action() == Action.HAIR) {
             rest(60); // napabitaw

@@ -277,7 +277,7 @@ Hindi tinatamaan ang mga alaga, dragon at clone mo, at walang cooldown kapag wal
 
 | Item | Takbo |
 |---|---|
-| Gravity Tomb (`gravity_tomb`) | Right-click sa target hanggang 24 blocks: itim na bola ang lilipad sa langit, hihigupin ang target, ang mga katabi nito at ang lupa sa paligid (10 blocks), saka mabubuo ang buwan mula sa mismong lupang iyon. 30 damage sa pagsara at nakakulong sila sa loob. Hindi natitinag ang bedrock at mga lalagyan gaya ng chest. 15s cooldown. |
+| Gravity Tomb (`gravity_tomb`) | Right-click sa target hanggang 24 blocks: itim na bola ang lilipad sa langit, hihigupin ang target, ang mga katabi nito at ang lupa sa paligid (10 blocks), saka mabubuo ang buwan mula sa mismong lupang iyon. 30 damage sa pagsara at nakakulong sila sa loob. Hindi natitinag ang bedrock at mga lalagyan gaya ng chest. 15s cooldown. **Sa Ascended Pale Empress**: doble ang laki (20 blocks), maseselyo siya kahit puno ang HP, at aakyat ang buwan hanggang maging permanenteng **pangalawang buwan** sa gabi ng Overworld. Sa paanan mo mapupunta ang drops at XP niya. |
 | Kamui Shard (`kamui_shard`) | Right-click sa mob hanggang 16 blocks: pipilipitin ang espasyo at hihigupin siya sa ibang dimensyon (walang drops). Hindi tinatablan ang mga player. 7.5s cooldown. |
 | Shadowflame Brand (`shadowflame_brand`) | Right-click sa target o sa lupa hanggang 20 blocks: sisiklab doon ang itim na apoy. Balot ang buong katawan nang 5s (3 damage bawat segundo), kumakalat sa kahoy, at bumabalik sa dati ang lupa pagkatapos. 3.5s cooldown. |
 

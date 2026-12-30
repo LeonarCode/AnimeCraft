@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -37,6 +38,8 @@ import java.util.Map;
 /**
  * Gravity Tomb: itim na bola ang lumilipad sa langit (ORB), hinihigop nito ang target at ang mismong lupa (PULL),
  * at mula sa mga tipak na iyon nabubuo ang buwan na nagkukulong sa kanila, hanggang magsara ito (SEAL).
+ * Kapag ang Ascended Pale Empress ang target (isGrand), doble ang laki, iginuguhit lang ang buwan, at aakyat ito
+ * hanggang maging pangalawang buwan sa langit (SecondMoon).
  * Nasa gitna ng magiging buwan ang puwesto ng entity. Hinahati sa maraming tick ang mga block para hindi mag-freeze.
  */
 public class GravityTombEntity extends TechniqueEntity {
@@ -47,6 +50,10 @@ public class GravityTombEntity extends TechniqueEntity {
     public static final int GROW_START = 48;
     public static final int SEAL_TICKS = 100;
     public static final int END_TICKS = 124;
+    public static final int GRAND_RADIUS = 20;
+    public static final int GRAND_HEIGHT = 44;
+    public static final int RISE_TICKS = 200;
+    private static final double RISE = 340;
     private static final int GROUND_SEARCH = 12;
     private static final int CARVE_TICKS = 66;
     private static final int CHUNKS = 170;
@@ -55,6 +62,7 @@ public class GravityTombEntity extends TechniqueEntity {
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 
     private static final EntityDataAccessor<Integer> DROP = SynchedEntityData.defineId(GravityTombEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> GRAND = SynchedEntityData.defineId(GravityTombEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** Tipak ng lupa na lumilipad papunta sa buwan; client lang. */
     public record Chunk(Vec3 start, BlockState state, float departs, float turn, float size) {
@@ -81,10 +89,12 @@ public class GravityTombEntity extends TechniqueEntity {
         setCaster(caster);
         this.target = target;
         BlockPos ground = ground(caster.level(), target.blockPosition());
-        int core = Math.min(ground.getY() + HEIGHT, caster.level().getMaxY() - RADIUS);
+        boolean grand = target instanceof PaleEmpressEntity empress && empress.isAscended();
+        entityData.set(GRAND, grand);
+        int core = grand ? ground.getY() + GRAND_HEIGHT : Math.min(ground.getY() + HEIGHT, caster.level().getMaxY() - RADIUS);
         entityData.set(DROP, core - ground.getY());
         setPos(ground.getX() + 0.5, core + 0.5, ground.getZ() + 0.5);
-        caster.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, END_TICKS + 40, 0, false, false)); // baka mahukay ang tinatapakan
+        caster.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, END_TICKS + (grand ? 240 : 40), 0, false, false)); // baka mahukay ang tinatapakan
         level().playSound(null, caster.getX(), caster.getEyeY(), caster.getZ(), SoundEvents.RESPAWN_ANCHOR_CHARGE,
                 net.minecraft.sounds.SoundSource.PLAYERS, 1.5F, 0.5F);
     }
@@ -104,16 +114,35 @@ public class GravityTombEntity extends TechniqueEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DROP, HEIGHT);
+        builder.define(GRAND, false);
     }
 
     public Vec3 groundCenter() {
         return position().subtract(0, entityData.get(DROP), 0);
     }
 
+    public boolean isGrand() {
+        return entityData.get(GRAND);
+    }
+
+    public int radius() {
+        return isGrand() ? GRAND_RADIUS : RADIUS;
+    }
+
+    /** 0 = kasasara lang, 1 = nasa langit na. */
+    public static float rise(float time) {
+        return Mth.clamp((time - END_TICKS) / RISE_TICKS, 0, 1);
+    }
+
+    /** Taas ng paakyat na buwan mula sa pinagsarahan; mabagal sa simula. */
+    public static double lift(float time) {
+        return RISE * Math.pow(rise(time), 2.2);
+    }
+
     /** Laki ng buwan; mas mabilis lumaki sa dulo gaya ng nahihigop na lupa. */
-    public static float moonRadius(float time) {
+    public float moonRadius(float time) {
         float t = Mth.clamp((time - GROW_START) / (SEAL_TICKS - GROW_START), 0, 1);
-        return RADIUS * (float) Math.pow(t, 0.7);
+        return radius() * (float) Math.pow(t, 0.7);
     }
 
     public List<Chunk> chunks() {
@@ -129,8 +158,13 @@ public class GravityTombEntity extends TechniqueEntity {
             }
             if (time > ORB_TICKS && time < SEAL_TICKS) {
                 dust();
+            } else if (isGrand() && time > END_TICKS) {
+                shed();
             }
             return;
+        }
+        if (isGrand() && time < SEAL_TICKS && target instanceof PaleEmpressEntity empress) {
+            empress.bind();
         }
         if (time < ORB_TICKS) {
             if (!(caster() instanceof ServerPlayer caster) || !caster.isAlive()) {
@@ -149,10 +183,17 @@ public class GravityTombEntity extends TechniqueEntity {
             grow(level, moonRadius(time));
             rumble();
         } else if (time == SEAL_TICKS) {
-            grow(level, RADIUS + 1);
+            grow(level, radius() + 1);
             seal(level);
-        } else if (time >= END_TICKS) {
+        } else if (time >= END_TICKS + (isGrand() ? RISE_TICKS : 0)) {
+            if (isGrand() && caster() instanceof ServerPlayer caster) {
+                caster.sendOverlayMessage(Component.translatable("message.animecraft.second_moon"));
+            }
             discard();
+        } else if (isGrand() && time % 10 == 0) {
+            double height = lift(time);
+            level.playSound(null, getX(), getY() + Math.min(height, 40), getZ(), SoundEvents.DEEPSLATE_BREAK, net.minecraft.sounds.SoundSource.PLAYERS,
+                    6 * (1 - rise(time)) + 0.5F, 0.5F);
         }
     }
 
@@ -162,8 +203,8 @@ public class GravityTombEntity extends TechniqueEntity {
             victims.put(target, target.position());
         }
         if (caster() instanceof ServerPlayer caster) {
-            for (LivingEntity victim : SwordServer.targets(caster, new AABB(ground, ground).inflate(RADIUS),
-                    victim -> victim.position().distanceTo(ground) <= RADIUS)) {
+            for (LivingEntity victim : SwordServer.targets(caster, new AABB(ground, ground).inflate(radius()),
+                    victim -> victim.position().distanceTo(ground) <= radius())) {
                 victims.put(victim, victim.position());
             }
         }
@@ -174,17 +215,20 @@ public class GravityTombEntity extends TechniqueEntity {
         ripped.sort(Comparator.comparingDouble(order::get));
         crater.addAll(ripped);
         craterPerTick = Mth.positiveCeilDiv(ripped.size(), CARVE_TICKS);
-        List<BlockPos> ball = ball(blockPosition());
-        ball.sort(Comparator.comparingDouble(pos -> pos.distSqr(blockPosition())));
-        moon.addAll(ball);
+        if (!isGrand()) {
+            List<BlockPos> ball = ball(blockPosition());
+            ball.sort(Comparator.comparingDouble(pos -> pos.distSqr(blockPosition())));
+            moon.addAll(ball);
+        }
         sound(SoundEvents.WARDEN_SONIC_CHARGE, 6, 0.5F);
         sound(SoundEvents.END_PORTAL_SPAWN, 1.5F, 0.5F);
     }
 
-    private static List<BlockPos> ball(BlockPos center) {
+    private List<BlockPos> ball(BlockPos center) {
+        int radius = radius();
         List<BlockPos> ball = new ArrayList<>();
-        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-RADIUS, -RADIUS, -RADIUS), center.offset(RADIUS, RADIUS, RADIUS))) {
-            if (pos.distSqr(center) <= RADIUS * RADIUS) {
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius))) {
+            if (pos.distSqr(center) <= radius * radius) {
                 ball.add(pos.immutable());
             }
         }
@@ -201,7 +245,7 @@ public class GravityTombEntity extends TechniqueEntity {
         if (state.canOcclude() && !(state.getBlock() instanceof FallingBlock)) {
             soil.add(state);
         }
-        boolean rim = pos.distToCenterSqr(groundCenter()) > (RADIUS - 1.5) * (RADIUS - 1.5);
+        boolean rim = pos.distToCenterSqr(groundCenter()) > (radius() - 1.5) * (radius() - 1.5);
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), rim ? Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS : QUIET); // dadaloy ang tubig sa gilid
     }
 
@@ -251,13 +295,24 @@ public class GravityTombEntity extends TechniqueEntity {
 
     private void seal(ServerLevel level) {
         var source = caster() instanceof ServerPlayer caster ? level.damageSources().playerAttack(caster) : level.damageSources().inWall();
-        victims.keySet().forEach(victim -> {
-            if (victim.isAlive() && victim.level() == level) {
+        boolean caught = isGrand() && target instanceof PaleEmpressEntity && target.isAlive() && target.level() == level;
+        victims.forEach((victim, start) -> {
+            if (victim.isAlive() && victim.level() == level && !(caught && victim == target)) {
+                if (isGrand()) { // aakyat ang buwan, kaya siya lang ang maiiwan sa loob
+                    victim.teleportTo(start.x, start.y, start.z);
+                }
                 ((DamageCooldownAccessor) victim).animecraft$setDamageCooldown(0);
                 victim.hurtServer(level, source, CRUSH_DAMAGE);
             }
         });
         victims.clear();
+        if (caught) {
+            boolean near = caster() instanceof ServerPlayer caster && caster.isAlive();
+            ((PaleEmpressEntity) target).entomb(level, near ? caster().position() : groundCenter().add(radius() + 2, 1, 0), source);
+            SecondMoon.raise(level.getServer(), END_TICKS - SEAL_TICKS + RISE_TICKS - 40);
+        } else if (isGrand()) { // nawala siya bago magsara: walang aakyat
+            discard();
+        }
         sound(SoundEvents.GENERIC_EXPLODE.value(), 6, 0.5F);
         sound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 6, 0.5F);
         sound(SoundEvents.BELL_RESONATE, 4, 0.5F);
@@ -267,9 +322,9 @@ public class GravityTombEntity extends TechniqueEntity {
 
     private void sampleChunks() {
         Vec3 ground = groundCenter();
-        for (int i = 0; i < CHUNKS; i++) {
+        for (int i = 0; i < CHUNKS * (isGrand() ? 2 : 1); i++) {
             double angle = random.nextDouble() * Math.PI * 2;
-            double flat = Math.sqrt(random.nextDouble()) * RADIUS * 0.95;
+            double flat = Math.sqrt(random.nextDouble()) * radius() * 0.95;
             BlockPos pos = BlockPos.containing(ground.x + Math.cos(angle) * flat, ground.y + 5, ground.z + Math.sin(angle) * flat);
             for (int down = 0; down < 9 && level().getBlockState(pos).isAir(); down++) {
                 pos = pos.below();
@@ -281,8 +336,23 @@ public class GravityTombEntity extends TechniqueEntity {
             if (state.isAir() || !state.canOcclude() || state.hasBlockEntity()) {
                 continue;
             }
-            float departs = ORB_TICKS + (float) flat * 1.5F + random.nextFloat() * (SEAL_TICKS - ORB_TICKS - CHUNK_FLIGHT - RADIUS * 1.5F);
+            float departs = ORB_TICKS + (float) flat * 1.5F + random.nextFloat() * (SEAL_TICKS - ORB_TICKS - CHUNK_FLIGHT - radius() * 1.5F);
             chunks.add(new Chunk(Vec3.atCenterOf(pos), state, departs, random.nextFloat() * 6.28F, 0.7F + random.nextFloat() * 1.3F));
+        }
+    }
+
+    /** Mga batong nalalaglag sa paakyat na buwan. */
+    private void shed() {
+        if (chunks.isEmpty() || rise(time) > 0.7F) {
+            return;
+        }
+        for (int i = 0; i < 12; i++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double flat = Math.sqrt(random.nextDouble()) * GRAND_RADIUS * 0.8;
+            double under = Math.sqrt(GRAND_RADIUS * GRAND_RADIUS - flat * flat);
+            BlockState state = chunks.get(random.nextInt(chunks.size())).state();
+            level().addAlwaysVisibleParticle(new BlockParticleOption(i % 3 == 0 ? ParticleTypes.FALLING_DUST : ParticleTypes.BLOCK, state), true,
+                    getX() + Math.cos(angle) * flat, getY() + lift(time) - under, getZ() + Math.sin(angle) * flat, 0, -0.3, 0);
         }
     }
 
@@ -290,9 +360,9 @@ public class GravityTombEntity extends TechniqueEntity {
         Vec3 ground = groundCenter();
         for (int i = 0; i < 14; i++) {
             double angle = random.nextDouble() * Math.PI * 2;
-            double flat = Math.sqrt(random.nextDouble()) * RADIUS;
+            double flat = Math.sqrt(random.nextDouble()) * radius();
             BlockPos pos = BlockPos.containing(ground.x + Math.cos(angle) * flat, ground.y + 1, ground.z + Math.sin(angle) * flat);
-            for (int down = 0; down < RADIUS && level().getBlockState(pos).isAir(); down++) {
+            for (int down = 0; down < radius() && level().getBlockState(pos).isAir(); down++) {
                 pos = pos.below();
             }
             BlockState state = level().getBlockState(pos);
