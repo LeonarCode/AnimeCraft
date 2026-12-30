@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -355,8 +356,13 @@ public abstract class SwordMove {
             SwordServer.playAt(player, blade, SoundEvents.TRIDENT_HIT_GROUND, 1.0F, 1.0F);
             SwordServer.playAt(player, blade, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.7F, 1.6F);
             Vec3 middle = blade.subtract(look.scale(0.3)); // para hindi nasa loob ng block
-            for (LivingEntity victim : SwordServer.targets(player, new AABB(middle, middle).inflate(BURST_RADIUS),
-                    entity -> entity == struck || SwordServer.open(player, middle, SwordServer.center(entity)))) {
+            List<LivingEntity> victims = SwordServer.targets(player, new AABB(middle, middle).inflate(BURST_RADIUS),
+                    entity -> entity == struck || SwordServer.open(player, middle, SwordServer.center(entity)));
+            // Kapareho ng kulog ng Kusanagi; hiwalay ang struck dahil baka napatay na ito ng hagis.
+            if (struck != null || !victims.isEmpty()) {
+                SwordServer.playAt(player, blade, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.5F, 1.8F);
+            }
+            for (LivingEntity victim : victims) {
                 if (victim != struck) {
                     SwordServer.hurtFully(player, stack, victim, 0.8F);
                 }
