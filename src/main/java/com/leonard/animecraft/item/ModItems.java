@@ -136,6 +136,8 @@ public final class ModItems {
             register("dusk_lance", DuskLanceItem::new, new Item.Properties().stacksTo(1));
     public static final Item SPIRIT_BOMB =
             register("spirit_bomb", SpiritBombItem::new, new Item.Properties().stacksTo(1));
+    public static final Item SUPERNOVA =
+            register("supernova", SupernovaItem::new, new Item.Properties().stacksTo(1));
 
     private ModItems() { }
     /** Kasing-lakas ng netherite sword at hindi nasisira. */
@@ -225,6 +227,7 @@ public final class ModItems {
                     tab.accept(TURTLE_WAVE);
                     tab.accept(DUSK_LANCE);
                     tab.accept(SPIRIT_BOMB);
+                    tab.accept(SUPERNOVA);
                 });
     }
 }

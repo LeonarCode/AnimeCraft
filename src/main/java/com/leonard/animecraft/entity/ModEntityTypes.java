@@ -120,6 +120,18 @@ public final class ModEntityTypes {
                     .updateInterval(5)
     );
 
+    public static final ResourceKey<EntityType<?>> SUPERNOVA_ID = create("supernova");
+
+    public static final EntityType<SupernovaEntity> SUPERNOVA = register(
+            SUPERNOVA_ID,
+            EntityType.Builder.<SupernovaEntity>of(SupernovaEntity::new, MobCategory.MISC)
+                    .sized(0.8f, 0.8f)
+                    .noSave() // hindi maipagpapatuloy ang kalahating pagsabog
+                    .noSummon()
+                    .clientTrackingRange(16)
+                    .updateInterval(5)
+    );
+
     public static final ResourceKey<EntityType<?>> SHINOBI_ID = create("shinobi");
 
     public static final EntityType<ShinobiEntity> SHINOBI = register(

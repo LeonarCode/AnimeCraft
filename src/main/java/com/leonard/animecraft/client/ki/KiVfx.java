@@ -6,11 +6,13 @@ import com.leonard.animecraft.client.sword.SwordPose;
 import com.leonard.animecraft.entity.DivineRepulsionEntity;
 import com.leonard.animecraft.entity.DuskLanceEntity;
 import com.leonard.animecraft.entity.SpiritBombEntity;
+import com.leonard.animecraft.entity.SupernovaEntity;
 import com.leonard.animecraft.entity.TurtleWaveEntity;
 import com.leonard.animecraft.item.DivineRepulsionItem;
 import com.leonard.animecraft.item.DuskLanceItem;
 import com.leonard.animecraft.item.GravityTombItem;
 import com.leonard.animecraft.item.SpiritBombItem;
+import com.leonard.animecraft.item.SupernovaItem;
 import com.leonard.animecraft.item.TurtleWaveItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -34,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Client na bahagi ng Turtle Wave, Dusk Lance, Spirit Bomb at Divine Repulsion: pose, kamay, iniipong bola, at pagyanig ng camera. Dito rin ang galaw ng Gravity Tomb. */
+/** Client na bahagi ng Turtle Wave, Dusk Lance, Spirit Bomb, Supernova at Divine Repulsion: pose, kamay, iniipong bola, at pagyanig ng camera. Dito rin ang galaw ng Gravity Tomb. */
 public final class KiVfx {
     /** Puwesto ng dalawang braso sa first person (+x ang palabas ng bawat braso) at ng bola sa pagitan nila. */
     public record View(Vec3 main, Vec3 other, float ball, float time) {
@@ -44,6 +46,7 @@ public final class KiVfx {
     private static final Map<Integer, TurtleWaveEntity> WAVES = new HashMap<>();
     private static final Map<Integer, DuskLanceEntity> LANCES = new HashMap<>();
     private static final Map<Integer, SpiritBombEntity> BOMBS = new HashMap<>();
+    private static final Map<Integer, SupernovaEntity> NOVAS = new HashMap<>();
     private static final Map<Integer, DivineRepulsionEntity> PUSHES = new HashMap<>();
     private static final float PUSH_POSE_TICKS = 20;
     private static final float TOMB_POSE_TICKS = 44;
@@ -62,6 +65,7 @@ public final class KiVfx {
 
     public static boolean isKi(ItemStack stack) {
         return stack.getItem() instanceof TurtleWaveItem || stack.getItem() instanceof DuskLanceItem || stack.getItem() instanceof SpiritBombItem
+                || stack.getItem() instanceof SupernovaItem
                 || stack.getItem() instanceof DivineRepulsionItem || stack.getItem() instanceof GravityTombItem;
     }
 
@@ -100,6 +104,7 @@ public final class KiVfx {
             WAVES.clear();
             LANCES.clear();
             BOMBS.clear();
+            NOVAS.clear();
             PUSHES.clear();
             oldShake = shake = 0;
             return;
@@ -110,10 +115,12 @@ public final class KiVfx {
         WAVES.clear();
         LANCES.clear();
         BOMBS.clear();
+        NOVAS.clear();
         PUSHES.clear();
         float target = 0;
         for (Entity entity : client.level.entitiesForRendering()) {
             float strength = EyeVfx.shake(entity);
+            float range = 64;
             if (entity instanceof TurtleWaveEntity wave) {
                 if (wave.owner() != null) {
                     WAVES.put(wave.owner().getId(), wave);
@@ -150,6 +157,18 @@ public final class KiVfx {
                     case SINK -> 0.7F;
                     case BURST -> 1.4F * Mth.clamp(1 - bomb.phaseTime(0) / SpiritBombEntity.BURST_TICKS, 0, 1);
                 };
+            } else if (entity instanceof SupernovaEntity nova) {
+                if (nova.getOwner() != null) {
+                    NOVAS.put(nova.getOwner().getId(), nova);
+                }
+                range = 160;
+                strength = switch (nova.phase()) {
+                    case FALL -> 0.2F;
+                    case SINK -> 0.8F;
+                    case COLLAPSE -> 0;
+                    case BURST -> nova.fade(0) * (0.5F + 1.6F * Mth.clamp(1 - nova.phaseTime(0) / 40, 0, 1));
+                };
+                embers(client, nova);
             } else if (entity instanceof DivineRepulsionEntity push) {
                 if (push.caster() instanceof Player caster) {
                     PUSHES.put(caster.getId(), push);
@@ -161,7 +180,7 @@ public final class KiVfx {
                         : 1.7F * Mth.clamp(1 - push.pushTime(0) / (DivineRepulsionEntity.PUSH_TICKS + 8), 0, 1);
             }
             if (strength > 0) {
-                target = Math.max(target, strength * (float) Mth.clamp(1.4 - client.player.distanceTo(entity) / 64, 0, 1));
+                target = Math.max(target, strength * (float) Mth.clamp(1.4 - client.player.distanceTo(entity) / range, 0, 1));
             }
         }
         for (Player player : client.level.players()) {
@@ -169,10 +188,32 @@ public final class KiVfx {
                 float progress = (float) player.getTicksUsingItem() / SpiritBombItem.CHARGE_TICKS;
                 debris(client, player, progress);
                 target = Math.max(target, 0.2F * progress * (float) Mth.clamp(1.4 - client.player.distanceTo(player) / 64, 0, 1));
+            } else if (raising(player, 0) >= 0) {
+                float progress = (float) player.getTicksUsingItem() / SupernovaItem.CHARGE_TICKS;
+                debris(client, player, progress);
+                target = Math.max(target, 0.25F * progress * (float) Mth.clamp(1.4 - client.player.distanceTo(player) / 64, 0, 1));
             }
         }
         oldShake = shake;
         shake = Mth.lerp(0.5F, shake, target);
+    }
+
+    /** Baga sa paligid ng araw, at apoy at usok sa unahan ng pagsabog. */
+    private static void embers(Minecraft client, SupernovaEntity nova) {
+        RandomSource random = client.level.getRandom();
+        boolean burst = nova.phase() == SupernovaEntity.Phase.BURST;
+        if (nova.phase() == SupernovaEntity.Phase.COLLAPSE || burst && nova.fade(0) < 1) {
+            return;
+        }
+        float reach = burst ? nova.front(1) : SupernovaEntity.RADIUS;
+        for (int i = 0; i < (burst ? 40 : 10); i++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double x = Math.cos(angle);
+            double z = Math.sin(angle);
+            double lift = burst ? random.nextDouble() * 5 : (random.nextDouble() * 2 - 1) * reach * 0.6;
+            client.level.addAlwaysVisibleParticle(i % 4 == 0 ? burst ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.LAVA : ParticleTypes.FLAME, true,
+                    nova.getX() + x * reach, nova.getY() + lift, nova.getZ() + z * reach, x * 0.3, 0.1 + random.nextDouble() * 0.2, z * 0.3);
+        }
     }
 
     /** Mga pirasong lupa na umaangat sa paligid dahil sa lakas ng ki. */
@@ -232,6 +273,18 @@ public final class KiVfx {
         return time < THROW_TICKS ? time : -1;
     }
 
+    /** Ticks ng pag-iipon ng Supernova; -1 kapag hindi nag-iipon. */
+    private static float raising(Player player, float partialTick) {
+        return player.isUsingItem() && player.getUseItem().getItem() instanceof SupernovaItem ? player.getTicksUsingItem() + partialTick : -1;
+    }
+
+    /** Ticks mula nang ihagis ang Supernova; -1 kapag tapos na ang galaw. */
+    private static float hurled(Player player, float partialTick) {
+        SupernovaEntity nova = NOVAS.get(player.getId());
+        float time = nova == null || nova.isRemoved() ? THROW_TICKS : nova.tickCount + partialTick;
+        return time < THROW_TICKS ? time : -1;
+    }
+
     public static SwordPose pose(Player player, float partialTick) {
         DivineRepulsionEntity push = repulsion(player, partialTick);
         if (push != null) {
@@ -288,6 +341,19 @@ public final class KiVfx {
                 case FADE -> firing(1 - JutsuShapes.ease((time - 5) / 8), 0);
             };
         }
+        float raising = raising(player, partialTick);
+        if (raising >= 0) { // isang daliri sa langit, relaks ang kabilang kamay
+            float t = JutsuShapes.ease(raising / 8);
+            float shudder = Mth.sin((player.tickCount + partialTick) * 2.5F) * 0.015F;
+            return mirror(new SwordPose(t, -3.05F + shudder, -0.08F, 0.12F, -0.12F, -5 * t, 0), player.getMainArm() == HumanoidArm.LEFT);
+        }
+        float hurled = hurled(player, partialTick);
+        if (hurled >= 0) { // ituturo pababa ang tatamaan
+            float down = JutsuShapes.ease(hurled / 4);
+            float fade = 1 - JutsuShapes.ease((hurled - 8) / 4);
+            return mirror(new SwordPose(fade, Mth.lerp(down, -3.05F, -1.3F), -0.08F, 0.12F, -0.12F, Mth.lerp(down, -5, 12) * fade, 0),
+                    player.getMainArm() == HumanoidArm.LEFT);
+        }
         if (gathering(player)) {
             float t = JutsuShapes.ease((player.getTicksUsingItem() + partialTick) / 8);
             float shudder = Mth.sin((player.tickCount + partialTick) * 2.5F) * 0.02F;
@@ -313,7 +379,8 @@ public final class KiVfx {
 
     /** Kamay na may ginagawang ki; null kapag wala. */
     public static InteractionHand castingHand(Player player, float partialTick) {
-        if (wave(player) == null && lance(player, partialTick) == null && repulsion(player, partialTick) == null && tombTime(player, partialTick) < 0 && !gathering(player) && thrown(player, partialTick) < 0) {
+        if (wave(player) == null && lance(player, partialTick) == null && repulsion(player, partialTick) == null && tombTime(player, partialTick) < 0 && !gathering(player) && thrown(player, partialTick) < 0
+                && raising(player, partialTick) < 0 && hurled(player, partialTick) < 0) {
             return null;
         }
         return isKi(player.getMainHandItem()) ? InteractionHand.MAIN_HAND
@@ -382,6 +449,16 @@ public final class KiVfx {
                 }
             };
         }
+        Vec3 pointing = new Vec3(-0.05, 0.55 + shudder, -0.25);
+        float raising = raising(player, partialTick);
+        if (raising >= 0) {
+            return new View(rest.lerp(pointing, JutsuShapes.ease(raising / 8)), restOther, 0, clock);
+        }
+        float hurled = hurled(player, partialTick);
+        if (hurled >= 0) {
+            Vec3 aim = new Vec3(-0.2, 0.08, -0.5);
+            return new View(pointing.lerp(aim, JutsuShapes.ease(hurled / 4)).lerp(rest, JutsuShapes.ease((hurled - 8) / 4)), restOther, 0, clock);
+        }
         Vec3 raised = new Vec3(0.02, 0.5 + shudder, -0.25);
         if (gathering(player)) {
             float t = JutsuShapes.ease((player.getTicksUsingItem() + partialTick) / 8);
@@ -414,6 +491,20 @@ public final class KiVfx {
         Vec3 camera = context.levelState().cameraRenderState.pos;
         PoseStack poseStack = context.poseStack();
         for (Player player : client.level.players()) {
+            float raising = raising(player, partialTick);
+            if (raising >= 0) {
+                float progress = Math.min(1, raising / SupernovaItem.CHARGE_TICKS);
+                Vec3 feet = player.getPosition(partialTick);
+                Vec3 sun = SupernovaEntity.center(player, feet, player.getViewYRot(partialTick), progress);
+                poseStack.pushPose();
+                poseStack.translate(-camera.x, -camera.y, -camera.z);
+                context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, buffer) -> {
+                    SupernovaShapes.sun(pose, buffer, sun, camera, SupernovaEntity.radius(progress), raising);
+                    SupernovaShapes.gather(pose, buffer, sun, SupernovaEntity.radius(progress), progress, raising);
+                });
+                poseStack.popPose();
+                continue;
+            }
             if (!gathering(player)) {
                 continue;
             }

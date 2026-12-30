@@ -15,6 +15,7 @@ import com.leonard.animecraft.client.eye.ShadowflameBurstRenderer;
 import com.leonard.animecraft.client.ki.DivineRepulsionRenderer;
 import com.leonard.animecraft.client.ki.KiVfx;
 import com.leonard.animecraft.client.ki.SpiritBombRenderer;
+import com.leonard.animecraft.client.ki.SupernovaRenderer;
 import com.leonard.animecraft.client.ki.DuskLanceRenderer;
 import com.leonard.animecraft.client.ki.TurtleWaveRenderer;
 import com.leonard.animecraft.client.susanoo.SusanooArrowRenderer;
@@ -57,6 +58,7 @@ public class AnimecraftClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         SpiritBombDarkness.initialize();
+        SupernovaGlow.initialize();
         MoonDreamSky.initialize();
         GearInput.initialize();
         GearVisuals.initialize();
@@ -119,6 +121,7 @@ public class AnimecraftClient implements ClientModInitializer {
         EntityRenderers.register(ModEntityTypes.KAMUI, KamuiRenderer::new);
         EntityRenderers.register(ModEntityTypes.SHADOWFLAME_BURST, ShadowflameBurstRenderer::new);
         EntityRenderers.register(ModEntityTypes.SPIRIT_BOMB, SpiritBombRenderer::new);
+        EntityRenderers.register(ModEntityTypes.SUPERNOVA, SupernovaRenderer::new);
         EntityRenderers.register(ModEntityTypes.TURTLE_WAVE, TurtleWaveRenderer::new);
         EntityRenderers.register(ModEntityTypes.DUSK_LANCE, DuskLanceRenderer::new);
     }

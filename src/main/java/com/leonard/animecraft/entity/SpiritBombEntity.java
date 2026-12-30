@@ -86,9 +86,13 @@ public class SpiritBombEntity extends ThrowableItemProjectile {
 
     /** Puwesto ng bola sa itaas ng caster; bababa kapag may kisame. */
     public static Vec3 center(Player caster, Vec3 feet, float yaw, float progress) {
+        return center(caster, feet, yaw, progress, radius(progress));
+    }
+
+    static Vec3 center(Player caster, Vec3 feet, float yaw, float progress, float radius) {
         Vec3 eye = feet.add(0, caster.getEyeHeight(), 0);
         Vec3 center = eye.add(Vec3.directionFromRotation(0, yaw).scale(2.5 * progress))
-                .add(0, 0.8 + 1.4 * progress + radius(progress), 0);
+                .add(0, 0.8 + 1.4 * progress + radius, 0);
         BlockHitResult ceiling = caster.level().clip(new ClipContext(eye, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
         return ceiling.getType() == HitResult.Type.MISS ? center : ceiling.getLocation().subtract(0, 0.5, 0);
     }
